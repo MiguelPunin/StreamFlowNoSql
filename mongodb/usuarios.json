@@ -1,0 +1,619 @@
+[
+  {
+    "nombre": "Bruno Moreno",
+    "email": "bruno@streamflow.com",
+    "contrasena": 12345,
+    "estado": "Activo",
+    "tipoUsuario": "Premium",
+    "idUsuario": 1,
+    "suscripciones": [
+      {
+        "tipoPlan": "Premium Individual",
+        "fechaInicio": "2026-04-01",
+        "fechaVencimiento": "2026-05-01",
+        "estadoSuscripcion": "Activo",
+        "idSuscripcion": 1,
+        "pagos": [
+          {
+            "monto": 5.99,
+            "fechaPago": "2026-04-01",
+            "metodoPago": "Tarjeta",
+            "resultado": "Aprobado",
+            "idPago": 1
+          }
+        ]
+      }
+    ],
+    "artistasSeguidos": [
+      {
+        "idArtista": 1,
+        "nombreArtistico": "Bad Bunny",
+        "fechaSeguimiento": "GETDATE()"
+      },
+      {
+        "idArtista": 4,
+        "nombreArtistico": "Julio Jaramillo",
+        "fechaSeguimiento": "GETDATE()"
+      }
+    ],
+    "cancionesLike": [
+      {
+        "idCancion": 1,
+        "titulo": "Titi Me Pregunto",
+        "fechaLike": "GETDATE()"
+      },
+      {
+        "idCancion": 10,
+        "titulo": "Nuestro Juramento",
+        "fechaLike": "GETDATE()"
+      }
+    ]
+  },
+  {
+    "nombre": "Miguel Punin",
+    "email": "miguel@streamflow.com",
+    "contrasena": 12345,
+    "estado": "Activo",
+    "tipoUsuario": "Free",
+    "idUsuario": 2,
+    "suscripciones": [
+      {
+        "tipoPlan": "Free",
+        "fechaInicio": "2026-04-01",
+        "fechaVencimiento": "2027-04-01",
+        "estadoSuscripcion": "Activo",
+        "idSuscripcion": 2,
+        "pagos": [
+          {
+            "monto": 0.0,
+            "fechaPago": "2026-04-01",
+            "metodoPago": "Efectivo",
+            "resultado": "Aprobado",
+            "idPago": 2
+          }
+        ]
+      }
+    ],
+    "artistasSeguidos": [
+      {
+        "idArtista": 1,
+        "nombreArtistico": "Bad Bunny",
+        "fechaSeguimiento": "GETDATE()"
+      }
+    ],
+    "cancionesLike": [
+      {
+        "idCancion": 1,
+        "titulo": "Titi Me Pregunto",
+        "fechaLike": "GETDATE()"
+      },
+      {
+        "idCancion": 10,
+        "titulo": "Nuestro Juramento",
+        "fechaLike": "GETDATE()"
+      }
+    ]
+  },
+  {
+    "nombre": "Jose Freire",
+    "email": "jose@streamflow.com",
+    "contrasena": 12345,
+    "estado": "Activo",
+    "tipoUsuario": "Free",
+    "idUsuario": 3,
+    "suscripciones": [
+      {
+        "tipoPlan": "Free",
+        "fechaInicio": "2026-04-01",
+        "fechaVencimiento": "2027-04-01",
+        "estadoSuscripcion": "Activo",
+        "idSuscripcion": 3,
+        "pagos": [
+          {
+            "monto": 0.0,
+            "fechaPago": "2026-04-01",
+            "metodoPago": "Efectivo",
+            "resultado": "Aprobado",
+            "idPago": 3
+          }
+        ]
+      }
+    ],
+    "artistasSeguidos": [
+      {
+        "idArtista": 2,
+        "nombreArtistico": "Karol G",
+        "fechaSeguimiento": "GETDATE()"
+      },
+      {
+        "idArtista": 3,
+        "nombreArtistico": "Mora",
+        "fechaSeguimiento": "GETDATE()"
+      }
+    ],
+    "cancionesLike": [
+      {
+        "idCancion": 5,
+        "titulo": "TQG",
+        "fechaLike": "GETDATE()"
+      },
+      {
+        "idCancion": 7,
+        "titulo": 512,
+        "fechaLike": "GETDATE()"
+      }
+    ]
+  },
+  {
+    "nombre": "Administrador General",
+    "email": "admin@streamflow.com",
+    "contrasena": "admin123",
+    "estado": "Activo",
+    "tipoUsuario": "Administrador",
+    "idUsuario": 4,
+    "suscripciones": [],
+    "artistasSeguidos": [],
+    "cancionesLike": []
+  },
+  {
+    "nombre": "Gestor Catalogo",
+    "email": "gestor@streamflow.com",
+    "contrasena": "gestor123",
+    "estado": "Activo",
+    "tipoUsuario": "GestorContenido",
+    "idUsuario": 5,
+    "suscripciones": [],
+    "artistasSeguidos": [],
+    "cancionesLike": []
+  },
+  {
+    "nombre": "Ana Torres",
+    "email": "ana.torres@streamflow.com",
+    "contrasena": 12345,
+    "estado": "Activo",
+    "tipoUsuario": "Premium",
+    "idUsuario": 6,
+    "suscripciones": [
+      {
+        "tipoPlan": "Premium Individual",
+        "fechaInicio": "2026-04-03",
+        "fechaVencimiento": "2026-05-03",
+        "estadoSuscripcion": "Activo",
+        "idSuscripcion": 4,
+        "pagos": [
+          {
+            "monto": 5.99,
+            "fechaPago": "2026-04-03",
+            "metodoPago": "Tarjeta",
+            "resultado": "Aprobado",
+            "idPago": 4
+          }
+        ]
+      }
+    ],
+    "artistasSeguidos": [
+      {
+        "idArtista": 5,
+        "nombreArtistico": "Feid",
+        "fechaSeguimiento": "GETDATE()"
+      },
+      {
+        "idArtista": 1,
+        "nombreArtistico": "Bad Bunny",
+        "fechaSeguimiento": "GETDATE()"
+      }
+    ],
+    "cancionesLike": [
+      {
+        "idCancion": 13,
+        "titulo": "Normal",
+        "fechaLike": "GETDATE()"
+      },
+      {
+        "idCancion": 14,
+        "titulo": "Feliz Cumpleanos Ferxxo",
+        "fechaLike": "GETDATE()"
+      },
+      {
+        "idCancion": 1,
+        "titulo": "Titi Me Pregunto",
+        "fechaLike": "GETDATE()"
+      }
+    ]
+  },
+  {
+    "nombre": "Carlos Mejia",
+    "email": "carlos.mejia@streamflow.com",
+    "contrasena": 12345,
+    "estado": "Activo",
+    "tipoUsuario": "Free",
+    "idUsuario": 7,
+    "suscripciones": [
+      {
+        "tipoPlan": "Free",
+        "fechaInicio": "2026-04-03",
+        "fechaVencimiento": "2027-04-03",
+        "estadoSuscripcion": "Activo",
+        "idSuscripcion": 5,
+        "pagos": [
+          {
+            "monto": 0.0,
+            "fechaPago": "2026-04-03",
+            "metodoPago": "Efectivo",
+            "resultado": "Aprobado",
+            "idPago": 5
+          }
+        ]
+      }
+    ],
+    "artistasSeguidos": [
+      {
+        "idArtista": 7,
+        "nombreArtistico": "The Weeknd",
+        "fechaSeguimiento": "GETDATE()"
+      }
+    ],
+    "cancionesLike": [
+      {
+        "idCancion": 18,
+        "titulo": "Blinding Lights",
+        "fechaLike": "GETDATE()"
+      },
+      {
+        "idCancion": 2,
+        "titulo": "Me Porto Bonito",
+        "fechaLike": "GETDATE()"
+      }
+    ]
+  },
+  {
+    "nombre": "Valeria Castillo",
+    "email": "valeria.castillo@streamflow.com",
+    "contrasena": 12345,
+    "estado": "Activo",
+    "tipoUsuario": "Premium",
+    "idUsuario": 8,
+    "suscripciones": [
+      {
+        "tipoPlan": "Premium Familiar",
+        "fechaInicio": "2026-04-05",
+        "fechaVencimiento": "2026-05-05",
+        "estadoSuscripcion": "Activo",
+        "idSuscripcion": 6,
+        "pagos": [
+          {
+            "monto": 8.99,
+            "fechaPago": "2026-04-05",
+            "metodoPago": "Transferencia",
+            "resultado": "Aprobado",
+            "idPago": 6
+          }
+        ]
+      }
+    ],
+    "artistasSeguidos": [
+      {
+        "idArtista": 8,
+        "nombreArtistico": "Dua Lipa",
+        "fechaSeguimiento": "GETDATE()"
+      },
+      {
+        "idArtista": 6,
+        "nombreArtistico": "Shakira",
+        "fechaSeguimiento": "GETDATE()"
+      }
+    ],
+    "cancionesLike": [
+      {
+        "idCancion": 20,
+        "titulo": "Levitating",
+        "fechaLike": "GETDATE()"
+      },
+      {
+        "idCancion": 21,
+        "titulo": "Dont Start Now",
+        "fechaLike": "GETDATE()"
+      },
+      {
+        "idCancion": 4,
+        "titulo": "Provenza",
+        "fechaLike": "GETDATE()"
+      }
+    ]
+  },
+  {
+    "nombre": "Daniel Rivera",
+    "email": "daniel.rivera@streamflow.com",
+    "contrasena": 12345,
+    "estado": "Activo",
+    "tipoUsuario": "Free",
+    "idUsuario": 9,
+    "suscripciones": [
+      {
+        "tipoPlan": "Free",
+        "fechaInicio": "2026-04-05",
+        "fechaVencimiento": "2027-04-05",
+        "estadoSuscripcion": "Activo",
+        "idSuscripcion": 7,
+        "pagos": [
+          {
+            "monto": 0.0,
+            "fechaPago": "2026-04-05",
+            "metodoPago": "Efectivo",
+            "resultado": "Aprobado",
+            "idPago": 7
+          }
+        ]
+      }
+    ],
+    "artistasSeguidos": [
+      {
+        "idArtista": 6,
+        "nombreArtistico": "Shakira",
+        "fechaSeguimiento": "GETDATE()"
+      }
+    ],
+    "cancionesLike": [
+      {
+        "idCancion": 16,
+        "titulo": "Suerte",
+        "fechaLike": "GETDATE()"
+      }
+    ]
+  },
+  {
+    "nombre": "Camila Ortiz",
+    "email": "camila.ortiz@streamflow.com",
+    "contrasena": 12345,
+    "estado": "Activo",
+    "tipoUsuario": "Premium",
+    "idUsuario": 10,
+    "suscripciones": [
+      {
+        "tipoPlan": "Premium Individual",
+        "fechaInicio": "2026-04-07",
+        "fechaVencimiento": "2026-05-07",
+        "estadoSuscripcion": "Activo",
+        "idSuscripcion": 8,
+        "pagos": [
+          {
+            "monto": 5.99,
+            "fechaPago": "2026-04-07",
+            "metodoPago": "Tarjeta",
+            "resultado": "Aprobado",
+            "idPago": 8
+          }
+        ]
+      }
+    ],
+    "artistasSeguidos": [
+      {
+        "idArtista": 2,
+        "nombreArtistico": "Karol G",
+        "fechaSeguimiento": "GETDATE()"
+      },
+      {
+        "idArtista": 5,
+        "nombreArtistico": "Feid",
+        "fechaSeguimiento": "GETDATE()"
+      }
+    ],
+    "cancionesLike": [
+      {
+        "idCancion": 5,
+        "titulo": "TQG",
+        "fechaLike": "GETDATE()"
+      },
+      {
+        "idCancion": 6,
+        "titulo": "Mientras Me Curo Del Cora",
+        "fechaLike": "GETDATE()"
+      }
+    ]
+  },
+  {
+    "nombre": "Mateo Sanchez",
+    "email": "mateo.sanchez@streamflow.com",
+    "contrasena": 12345,
+    "estado": "Activo",
+    "tipoUsuario": "Free",
+    "idUsuario": 11,
+    "suscripciones": [
+      {
+        "tipoPlan": "Free",
+        "fechaInicio": "2026-04-07",
+        "fechaVencimiento": "2027-04-07",
+        "estadoSuscripcion": "Activo",
+        "idSuscripcion": 9,
+        "pagos": [
+          {
+            "monto": 0.0,
+            "fechaPago": "2026-04-07",
+            "metodoPago": "Efectivo",
+            "resultado": "Aprobado",
+            "idPago": 9
+          }
+        ]
+      }
+    ],
+    "artistasSeguidos": [
+      {
+        "idArtista": 1,
+        "nombreArtistico": "Bad Bunny",
+        "fechaSeguimiento": "GETDATE()"
+      }
+    ],
+    "cancionesLike": [
+      {
+        "idCancion": 3,
+        "titulo": "Ojitos Lindos",
+        "fechaLike": "GETDATE()"
+      }
+    ]
+  },
+  {
+    "nombre": "Lucia Fernandez",
+    "email": "lucia.fernandez@streamflow.com",
+    "contrasena": 12345,
+    "estado": "Activo",
+    "tipoUsuario": "Premium",
+    "idUsuario": 12,
+    "suscripciones": [
+      {
+        "tipoPlan": "Premium Estudiante",
+        "fechaInicio": "2026-04-09",
+        "fechaVencimiento": "2026-05-09",
+        "estadoSuscripcion": "Activo",
+        "idSuscripcion": 10,
+        "pagos": [
+          {
+            "monto": 3.99,
+            "fechaPago": "2026-04-09",
+            "metodoPago": "Tarjeta",
+            "resultado": "Aprobado",
+            "idPago": 10
+          }
+        ]
+      }
+    ],
+    "artistasSeguidos": [
+      {
+        "idArtista": 7,
+        "nombreArtistico": "The Weeknd",
+        "fechaSeguimiento": "GETDATE()"
+      }
+    ],
+    "cancionesLike": [
+      {
+        "idCancion": 19,
+        "titulo": "Save Your Tears",
+        "fechaLike": "GETDATE()"
+      }
+    ]
+  },
+  {
+    "nombre": "Andres Lopez",
+    "email": "andres.lopez@streamflow.com",
+    "contrasena": 12345,
+    "estado": "Activo",
+    "tipoUsuario": "Free",
+    "idUsuario": 13,
+    "suscripciones": [
+      {
+        "tipoPlan": "Free",
+        "fechaInicio": "2026-04-09",
+        "fechaVencimiento": "2027-04-09",
+        "estadoSuscripcion": "Activo",
+        "idSuscripcion": 11,
+        "pagos": [
+          {
+            "monto": 0.0,
+            "fechaPago": "2026-04-09",
+            "metodoPago": "Efectivo",
+            "resultado": "Aprobado",
+            "idPago": 11
+          }
+        ]
+      }
+    ],
+    "artistasSeguidos": [
+      {
+        "idArtista": 3,
+        "nombreArtistico": "Mora",
+        "fechaSeguimiento": "GETDATE()"
+      }
+    ],
+    "cancionesLike": [
+      {
+        "idCancion": 8,
+        "titulo": "La Inocente",
+        "fechaLike": "GETDATE()"
+      }
+    ]
+  },
+  {
+    "nombre": "Sofia Herrera",
+    "email": "sofia.herrera@streamflow.com",
+    "contrasena": 12345,
+    "estado": "Activo",
+    "tipoUsuario": "Premium",
+    "idUsuario": 14,
+    "suscripciones": [
+      {
+        "tipoPlan": "Premium Individual",
+        "fechaInicio": "2026-04-11",
+        "fechaVencimiento": "2026-05-11",
+        "estadoSuscripcion": "Activo",
+        "idSuscripcion": 12,
+        "pagos": [
+          {
+            "monto": 5.99,
+            "fechaPago": "2026-04-11",
+            "metodoPago": "Transferencia",
+            "resultado": "Aprobado",
+            "idPago": 12
+          }
+        ]
+      }
+    ],
+    "artistasSeguidos": [
+      {
+        "idArtista": 4,
+        "nombreArtistico": "Julio Jaramillo",
+        "fechaSeguimiento": "GETDATE()"
+      }
+    ],
+    "cancionesLike": [
+      {
+        "idCancion": 11,
+        "titulo": "Fatalidad",
+        "fechaLike": "GETDATE()"
+      }
+    ]
+  },
+  {
+    "nombre": "Diego Ramirez",
+    "email": "diego.ramirez@streamflow.com",
+    "contrasena": 12345,
+    "estado": "Activo",
+    "tipoUsuario": "Free",
+    "idUsuario": 15,
+    "suscripciones": [
+      {
+        "tipoPlan": "Free",
+        "fechaInicio": "2026-04-11",
+        "fechaVencimiento": "2027-04-11",
+        "estadoSuscripcion": "Activo",
+        "idSuscripcion": 13,
+        "pagos": [
+          {
+            "monto": 0.0,
+            "fechaPago": "2026-04-11",
+            "metodoPago": "Efectivo",
+            "resultado": "Aprobado",
+            "idPago": 13
+          }
+        ]
+      }
+    ],
+    "artistasSeguidos": [
+      {
+        "idArtista": 4,
+        "nombreArtistico": "Julio Jaramillo",
+        "fechaSeguimiento": "GETDATE()"
+      },
+      {
+        "idArtista": 6,
+        "nombreArtistico": "Shakira",
+        "fechaSeguimiento": "GETDATE()"
+      }
+    ],
+    "cancionesLike": [
+      {
+        "idCancion": 12,
+        "titulo": "Rondando Tu Esquina",
+        "fechaLike": "GETDATE()"
+      }
+    ]
+  }
+]
