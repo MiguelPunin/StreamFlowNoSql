@@ -1,6 +1,6 @@
 from django.shortcuts import render, redirect
-from django.db import connection
-from django.shortcuts import redirect
+from datetime import datetime
+from .db import usuarios_col, artistas_col, playlists_col, reproducciones_col
 
 def index(request):
     return redirect('login')
@@ -142,6 +142,50 @@ def artista_portada(nombre):
         'imagen': imagen_artista(nombre)
     }
 
+
+# =========================
+# HELPERS MONGODB
+# =========================
+
+def _buscar_cancion(idCancion):
+    """Buscar una canción por ID en la colección de artistas."""
+    pipeline = [
+        {"$unwind": "$albumes"},
+        {"$unwind": "$albumes.canciones"},
+        {"$match": {"albumes.canciones.idCancion": idCancion}},
+        {"$project": {
+            "nombreArtistico": 1,
+            "albumTitulo": "$albumes.titulo",
+            "idAlbum": "$albumes.idAlbum",
+            "cancion": "$albumes.canciones"
+        }},
+        {"$limit": 1}
+    ]
+    result = list(artistas_col.aggregate(pipeline))
+    return result[0] if result else None
+
+
+def _obtener_todas_canciones():
+    """Obtener todas las canciones desanidadas de artistas/albumes."""
+    pipeline = [
+        {"$unwind": "$albumes"},
+        {"$unwind": "$albumes.canciones"},
+        {"$project": {
+            "nombreArtistico": 1,
+            "albumTitulo": "$albumes.titulo",
+            "idAlbum": "$albumes.idAlbum",
+            "cancion": "$albumes.canciones"
+        }}
+    ]
+    return list(artistas_col.aggregate(pipeline))
+
+
+def _siguiente_id(coleccion, campo_id):
+    """Obtener el siguiente ID numérico para una colección."""
+    doc = coleccion.find_one(sort=[(campo_id, -1)])
+    return (doc[campo_id] + 1) if doc else 1
+
+
 # =========================
 # LOGIN
 # =========================
@@ -187,20 +231,12 @@ def puede_modificar_playlist(request, idPlaylist):
     if es_gestor_o_admin(request):
         return True
 
-    with connection.cursor() as cursor:
+    playlist = playlists_col.find_one({"idPlaylist": idPlaylist})
 
-        cursor.execute("""
-            SELECT idUsuarioCreador
-            FROM Interaccion.Playlist
-            WHERE idPlaylist = %s
-        """, [idPlaylist])
-
-        row = cursor.fetchone()
-
-    if row is None:
+    if playlist is None:
         return False
 
-    return row[0] == request.session['idUsuario']
+    return playlist.get('creador', {}).get('idUsuario') == request.session['idUsuario']
 
 
 def acceso_denegado(request):
@@ -219,29 +255,26 @@ def login_view(request):
         email = request.POST['email']
         contrasena = request.POST['contrasena']
 
-        with connection.cursor() as cursor:
-            cursor.execute("""
-                SELECT idUsuario, nombre, email, tipoUsuario, estado
-                FROM Seguridad.Usuario
-                WHERE email = %s
-                  AND contrasena = %s
-            """, [email, contrasena])
+        usuario = usuarios_col.find_one({"email": email})
 
-            row = cursor.fetchone()
+        if usuario is not None:
 
-        if row is not None:
+            # La contraseña puede estar almacenada como int o string en MongoDB
+            stored_pass = str(usuario.get('contrasena', ''))
 
-            if row[4] != 'Activo':
-                return render(request, 'login.html', {
-                    'error': 'El usuario está inactivo.'
-                })
+            if stored_pass == contrasena:
 
-            request.session['idUsuario'] = row[0]
-            request.session['nombre'] = row[1]
-            request.session['email'] = row[2]
-            request.session['tipoUsuario'] = row[3]
+                if usuario.get('estado') != 'Activo':
+                    return render(request, 'login.html', {
+                        'error': 'El usuario está inactivo.'
+                    })
 
-            return redirect('home')
+                request.session['idUsuario'] = usuario['idUsuario']
+                request.session['nombre'] = usuario['nombre']
+                request.session['email'] = usuario['email']
+                request.session['tipoUsuario'] = usuario['tipoUsuario']
+
+                return redirect('home')
 
         return render(request, 'login.html', {
             'error': 'Correo o contraseña incorrectos.'
@@ -372,69 +405,52 @@ def canciones_listar(request):
     busqueda = request.GET.get('buscar', '')
     idUsuario = request.session['idUsuario']
 
-    parametros = [idUsuario]
+    # Obtener los IDs de canciones con like del usuario actual
+    usuario = usuarios_col.find_one({"idUsuario": idUsuario})
+    liked_ids = set()
+    if usuario:
+        for like in usuario.get('cancionesLike', []):
+            liked_ids.add(like.get('idCancion'))
 
-    consulta = """
-        SELECT
-            c.idCancion,
-            c.titulo,
-            c.duracionSeg,
-            c.estadoCancion,
-            al.titulo,
-            ar.nombreArtistico,
-            CASE
-                WHEN lc.idUsuario IS NULL THEN 0
-                ELSE 1
-            END AS tieneLike
-
-        FROM Catalogo.Cancion c
-
-        INNER JOIN Catalogo.Album al
-            ON c.idAlbum = al.idAlbum
-
-        INNER JOIN Catalogo.Artista ar
-            ON al.idArtista = ar.idArtista
-
-        LEFT JOIN Interaccion.LikeCancion lc
-            ON lc.idCancion = c.idCancion
-           AND lc.idUsuario = %s
-    """
-
-    if busqueda:
-        consulta += """
-            WHERE c.titulo LIKE %s
-               OR al.titulo LIKE %s
-               OR ar.nombreArtistico LIKE %s
-        """
-        texto = '%' + busqueda + '%'
-        parametros.extend([texto, texto, texto])
-
-    consulta += """
-        ORDER BY ar.nombreArtistico, al.titulo, c.titulo
-    """
-
-    with connection.cursor() as cursor:
-
-        cursor.execute(consulta, parametros)
-
-        rows = cursor.fetchall()
-
+    # Obtener todas las canciones desde artistas
     canciones = []
+    for artista in artistas_col.find().sort("nombreArtistico", 1):
+        nombre_artista = artista.get('nombreArtistico', '')
+        for album in artista.get('albumes', []):
+            titulo_album = album.get('titulo', '')
+            for cancion in album.get('canciones', []):
+                titulo_cancion = cancion.get('titulo', '')
 
-    for row in rows:
+                # Filtrar por búsqueda
+                if busqueda:
+                    texto = busqueda.lower()
+                    str_titulo_cancion = str(titulo_cancion or '')
+                    str_titulo_album = str(titulo_album or '')
+                    str_nombre_artista = str(nombre_artista or '')
+                    if (texto not in str_titulo_cancion.lower() and
+                        texto not in str_titulo_album.lower() and
+                        texto not in str_nombre_artista.lower()):
+                        continue
 
-        minutos = row[2] // 60
-        segundos = row[2] % 60
+                try:
+                    duracion = int(cancion.get('duracionSeg') or 0)
+                except (ValueError, TypeError):
+                    duracion = 0
+                minutos = duracion // 60
+                segundos = duracion % 60
 
-        canciones.append({
-            'id': row[0],
-            'titulo': row[1],
-            'duracion': f'{minutos}:{segundos:02d}',
-            'estado': row[3],
-            'album': row[4],
-            'artista': row[5],
-            'tiene_like': row[6] == 1
-        })
+                canciones.append({
+                    'id': cancion.get('idCancion'),
+                    'titulo': titulo_cancion,
+                    'duracion': f'{minutos}:{segundos:02d}',
+                    'estado': cancion.get('estadoCancion', ''),
+                    'album': titulo_album,
+                    'artista': nombre_artista,
+                    'tiene_like': cancion.get('idCancion') in liked_ids
+                })
+
+    # Ordenar como el original: artista, album, titulo
+    canciones.sort(key=lambda c: (str(c['artista'] or ''), str(c['album'] or ''), str(c['titulo'] or '')))
 
     return render(request, 'canciones_listar.html', {
         'canciones': canciones,
@@ -449,27 +465,23 @@ def canciones_like(request, idCancion):
 
     if request.method == 'POST':
 
-        with connection.cursor() as cursor:
+        idUsuario = request.session['idUsuario']
 
-            cursor.execute("""
-                IF NOT EXISTS (
-                    SELECT 1
-                    FROM Interaccion.LikeCancion
-                    WHERE idUsuario = %s
-                      AND idCancion = %s
-                )
-                BEGIN
-                    INSERT INTO Interaccion.LikeCancion
-                    (idUsuario, idCancion, fechaLike)
+        # Buscar info de la canción
+        resultado = _buscar_cancion(idCancion)
 
-                    VALUES (%s, %s, GETDATE())
-                END
-            """, [
-                request.session['idUsuario'],
-                idCancion,
-                request.session['idUsuario'],
-                idCancion
-            ])
+        if resultado:
+            cancion_data = {
+                'idCancion': idCancion,
+                'titulo': resultado['cancion'].get('titulo', ''),
+                'fechaLike': datetime.now().strftime('%Y-%m-%d %H:%M')
+            }
+
+            # Agregar like solo si no existe
+            usuarios_col.update_one(
+                {"idUsuario": idUsuario, "cancionesLike.idCancion": {"$ne": idCancion}},
+                {"$push": {"cancionesLike": cancion_data}}
+            )
 
     return redirect('canciones_listar')
 
@@ -481,16 +493,12 @@ def canciones_quitar_like(request, idCancion):
 
     if request.method == 'POST':
 
-        with connection.cursor() as cursor:
+        idUsuario = request.session['idUsuario']
 
-            cursor.execute("""
-                DELETE FROM Interaccion.LikeCancion
-                WHERE idUsuario = %s
-                  AND idCancion = %s
-            """, [
-                request.session['idUsuario'],
-                idCancion
-            ])
+        usuarios_col.update_one(
+            {"idUsuario": idUsuario},
+            {"$pull": {"cancionesLike": {"idCancion": idCancion}}}
+        )
 
     if request.POST.get('volver') == 'likes':
         return redirect('likes_listar')
@@ -507,50 +515,25 @@ def albumes_listar(request):
     if not esta_logueado(request):
         return redirect('login')
 
-    with connection.cursor() as cursor:
-
-        cursor.execute("""
-            SELECT
-                al.idAlbum,
-                al.titulo,
-                al.fechaLanzamiento,
-                al.tipo,
-                ar.nombreArtistico,
-                COUNT(c.idCancion)
-
-            FROM Catalogo.Album al
-
-            INNER JOIN Catalogo.Artista ar
-                ON al.idArtista = ar.idArtista
-
-            LEFT JOIN Catalogo.Cancion c
-                ON al.idAlbum = c.idAlbum
-
-            GROUP BY
-                al.idAlbum,
-                al.titulo,
-                al.fechaLanzamiento,
-                al.tipo,
-                ar.nombreArtistico
-
-            ORDER BY al.fechaLanzamiento DESC, al.titulo
-        """)
-
-        rows = cursor.fetchall()
-
     albumes = []
 
-    for row in rows:
+    for artista in artistas_col.find():
+        nombre_artista = artista.get('nombreArtistico', '')
+        for album in artista.get('albumes', []):
+            albumes.append({
+                'id': album.get('idAlbum'),
+                'titulo': album.get('titulo', ''),
+                'fecha': album.get('fechaLanzamiento', ''),
+                'tipo': album.get('tipo', ''),
+                'artista': nombre_artista,
+                'canciones': len(album.get('canciones', [])),
+                'imagen': imagen_album(album.get('titulo', ''), nombre_artista)
+            })
 
-        albumes.append({
-            'id': row[0],
-            'titulo': row[1],
-            'fecha': row[2],
-            'tipo': row[3],
-            'artista': row[4],
-            'canciones': row[5],
-            'imagen': imagen_album(row[1], row[4])
-        })
+    # Ordenar por fecha descendente, luego titulo
+    albumes.sort(key=lambda a: (str(a['fecha'] or ''), str(a['titulo'] or '')), reverse=True)
+    # Segundo nivel de sort para titulo ascendente cuando misma fecha
+    albumes.sort(key=lambda a: str(a['fecha'] or ''), reverse=True)
 
     return render(request, 'albumes_listar.html', {
         'albumes': albumes
@@ -566,50 +549,42 @@ def likes_listar(request):
     if not esta_logueado(request):
         return redirect('login')
 
-    with connection.cursor() as cursor:
+    idUsuario = request.session['idUsuario']
 
-        cursor.execute("""
-            SELECT
-                c.idCancion,
-                c.titulo,
-                c.duracionSeg,
-                al.titulo,
-                ar.nombreArtistico,
-                lc.fechaLike
-
-            FROM Interaccion.LikeCancion lc
-
-            INNER JOIN Catalogo.Cancion c
-                ON lc.idCancion = c.idCancion
-
-            INNER JOIN Catalogo.Album al
-                ON c.idAlbum = al.idAlbum
-
-            INNER JOIN Catalogo.Artista ar
-                ON al.idArtista = ar.idArtista
-
-            WHERE lc.idUsuario = %s
-
-            ORDER BY lc.fechaLike DESC
-        """, [request.session['idUsuario']])
-
-        rows = cursor.fetchall()
+    usuario = usuarios_col.find_one({"idUsuario": idUsuario})
 
     canciones = []
 
-    for row in rows:
+    if usuario:
+        for like in usuario.get('cancionesLike', []):
+            id_cancion = like.get('idCancion')
 
-        minutos = row[2] // 60
-        segundos = row[2] % 60
+            # Buscar detalles de la canción
+            resultado = _buscar_cancion(id_cancion)
 
-        canciones.append({
-            'id': row[0],
-            'titulo': row[1],
-            'duracion': f'{minutos}:{segundos:02d}',
-            'album': row[3],
-            'artista': row[4],
-            'fecha': row[5]
-        })
+            duracion = 0
+            album = ''
+            artista_nombre = ''
+
+            if resultado:
+                try:
+                    duracion = int(resultado['cancion'].get('duracionSeg') or 0)
+                except (ValueError, TypeError):
+                    duracion = 0
+                album = resultado.get('albumTitulo', '')
+                artista_nombre = resultado.get('nombreArtistico', '')
+
+            minutos = duracion // 60
+            segundos = duracion % 60
+
+            canciones.append({
+                'id': id_cancion,
+                'titulo': like.get('titulo', ''),
+                'duracion': f'{minutos}:{segundos:02d}',
+                'album': album,
+                'artista': artista_nombre,
+                'fecha': like.get('fechaLike', '')
+            })
 
     return render(request, 'likes_listar.html', {
         'canciones': canciones
@@ -628,61 +603,26 @@ def playlists_listar(request):
     if not puede_ver_playlists(request):
         return acceso_denegado(request)
 
-    parametros = []
-
-    consulta = """
-        SELECT
-            p.idPlaylist,
-            p.nombrePlaylist,
-            p.tipoPlaylist,
-            p.fechaCreacion,
-            u.nombre,
-            COUNT(pc.idCancion)
-
-        FROM Interaccion.Playlist p
-
-        INNER JOIN Seguridad.Usuario u
-            ON p.idUsuarioCreador = u.idUsuario
-
-        LEFT JOIN Interaccion.PlaylistCancion pc
-            ON p.idPlaylist = pc.idPlaylist
-    """
+    filtro = {}
 
     if request.session['tipoUsuario'] == 'Premium':
-        consulta += """
-            WHERE p.idUsuarioCreador = %s
-        """
-        parametros.append(request.session['idUsuario'])
-
-    consulta += """
-        GROUP BY
-            p.idPlaylist,
-            p.nombrePlaylist,
-            p.tipoPlaylist,
-            p.fechaCreacion,
-            u.nombre
-
-        ORDER BY p.fechaCreacion DESC
-    """
-
-    with connection.cursor() as cursor:
-
-        cursor.execute(consulta, parametros)
-
-        rows = cursor.fetchall()
+        filtro = {"creador.idUsuario": request.session['idUsuario']}
 
     playlists = []
 
-    for row in rows:
+    for pl in playlists_col.find(filtro):
 
         playlists.append({
-            'id': row[0],
-            'nombre': row[1],
-            'tipo': row[2],
-            'fecha': row[3],
-            'creador': row[4],
-            'canciones': row[5]
+            'id': pl.get('idPlaylist'),
+            'nombre': pl.get('nombrePlaylist', ''),
+            'tipo': pl.get('tipoPlaylist', ''),
+            'fecha': pl.get('fechaCreacion', ''),
+            'creador': pl.get('creador', {}).get('nombre', ''),
+            'canciones': len(pl.get('canciones', []))
         })
+
+    # Ordenar por fecha descendente
+    playlists.sort(key=lambda p: str(p['fecha'] or ''), reverse=True)
 
     return render(request, 'playlists_listar.html', {
         'playlists': playlists
@@ -700,25 +640,33 @@ def playlists_crear(request):
     if request.method == 'POST':
 
         idUsuarioCreador = request.session['idUsuario']
+        nombreCreador = request.session['nombre']
 
         if es_gestor_o_admin(request):
-            idUsuarioCreador = request.POST['usuario']
+            idUsuarioCreador = int(request.POST['usuario'])
+            # Buscar nombre del creador
+            creador_doc = usuarios_col.find_one({"idUsuario": idUsuarioCreador})
+            if creador_doc:
+                nombreCreador = creador_doc.get('nombre', '')
 
         nombre = request.POST['nombre']
         tipo = request.POST['tipo']
 
-        with connection.cursor() as cursor:
+        nuevo_id = _siguiente_id(playlists_col, 'idPlaylist')
 
-            cursor.execute("""
-                INSERT INTO Interaccion.Playlist
-                (idUsuarioCreador, nombrePlaylist, tipoPlaylist, fechaCreacion)
+        nueva_playlist = {
+            "idPlaylist": nuevo_id,
+            "nombrePlaylist": nombre,
+            "tipoPlaylist": tipo,
+            "fechaCreacion": datetime.now().strftime('%Y-%m-%d'),
+            "creador": {
+                "idUsuario": idUsuarioCreador,
+                "nombre": nombreCreador
+            },
+            "canciones": []
+        }
 
-                VALUES (%s, %s, %s, GETDATE())
-            """, [
-                idUsuarioCreador,
-                nombre,
-                tipo
-            ])
+        playlists_col.insert_one(nueva_playlist)
 
         return redirect('playlists_listar')
 
@@ -726,23 +674,12 @@ def playlists_crear(request):
 
     if es_gestor_o_admin(request):
 
-        with connection.cursor() as cursor:
-
-            cursor.execute("""
-                SELECT idUsuario, nombre, tipoUsuario
-                FROM Seguridad.Usuario
-                WHERE estado = 'Activo'
-                ORDER BY nombre
-            """)
-
-            rows = cursor.fetchall()
-
-        for row in rows:
+        for u in usuarios_col.find({"estado": "Activo"}).sort("nombre", 1):
 
             usuarios.append({
-                'id': row[0],
-                'nombre': row[1],
-                'tipo': row[2]
+                'id': u.get('idUsuario'),
+                'nombre': u.get('nombre', ''),
+                'tipo': u.get('tipoUsuario', '')
             })
 
     return render(request, 'playlists_form.html', {
@@ -758,124 +695,71 @@ def playlists_detalle(request, idPlaylist):
     if not puede_ver_playlists(request):
         return acceso_denegado(request)
 
-    with connection.cursor() as cursor:
+    pl = playlists_col.find_one({"idPlaylist": idPlaylist})
 
-        cursor.execute("""
-            SELECT
-                p.idPlaylist,
-                p.idUsuarioCreador,
-                p.nombrePlaylist,
-                p.tipoPlaylist,
-                p.fechaCreacion,
-                u.nombre
-
-            FROM Interaccion.Playlist p
-
-            INNER JOIN Seguridad.Usuario u
-                ON p.idUsuarioCreador = u.idUsuario
-
-            WHERE p.idPlaylist = %s
-        """, [idPlaylist])
-
-        row = cursor.fetchone()
-
-    if row is None:
+    if pl is None:
         return redirect('playlists_listar')
 
-    if request.session['tipoUsuario'] == 'Premium' and row[1] != request.session['idUsuario']:
+    creador_id = pl.get('creador', {}).get('idUsuario')
+
+    if request.session['tipoUsuario'] == 'Premium' and creador_id != request.session['idUsuario']:
         return acceso_denegado(request)
 
     playlist = {
-        'id': row[0],
-        'usuario_id': row[1],
-        'nombre': row[2],
-        'tipo': row[3],
-        'fecha': row[4],
-        'creador': row[5]
+        'id': pl.get('idPlaylist'),
+        'usuario_id': creador_id,
+        'nombre': pl.get('nombrePlaylist', ''),
+        'tipo': pl.get('tipoPlaylist', ''),
+        'fecha': pl.get('fechaCreacion', ''),
+        'creador': pl.get('creador', {}).get('nombre', '')
     }
 
-    with connection.cursor() as cursor:
-
-        cursor.execute("""
-            SELECT
-                c.idCancion,
-                c.titulo,
-                c.duracionSeg,
-                al.titulo,
-                ar.nombreArtistico,
-                pc.fechaAgregado
-
-            FROM Interaccion.PlaylistCancion pc
-
-            INNER JOIN Catalogo.Cancion c
-                ON pc.idCancion = c.idCancion
-
-            INNER JOIN Catalogo.Album al
-                ON c.idAlbum = al.idAlbum
-
-            INNER JOIN Catalogo.Artista ar
-                ON al.idArtista = ar.idArtista
-
-            WHERE pc.idPlaylist = %s
-
-            ORDER BY pc.fechaAgregado DESC
-        """, [idPlaylist])
-
-        canciones_rows = cursor.fetchall()
-
-        cursor.execute("""
-            SELECT
-                c.idCancion,
-                c.titulo,
-                al.titulo,
-                ar.nombreArtistico
-
-            FROM Catalogo.Cancion c
-
-            INNER JOIN Catalogo.Album al
-                ON c.idAlbum = al.idAlbum
-
-            INNER JOIN Catalogo.Artista ar
-                ON al.idArtista = ar.idArtista
-
-            WHERE c.estadoCancion = 'Activo'
-              AND c.idCancion NOT IN (
-                    SELECT idCancion
-                    FROM Interaccion.PlaylistCancion
-                    WHERE idPlaylist = %s
-              )
-
-            ORDER BY ar.nombreArtistico, c.titulo
-        """, [idPlaylist])
-
-        disponibles_rows = cursor.fetchall()
-
+    # Canciones de la playlist
     canciones = []
+    canciones_ids_en_playlist = set()
 
-    for row in canciones_rows:
+    for c in pl.get('canciones', []):
+        id_cancion = c.get('idCancion')
+        canciones_ids_en_playlist.add(id_cancion)
 
-        minutos = row[2] // 60
-        segundos = row[2] % 60
+        # Buscar duración de la canción
+        resultado = _buscar_cancion(id_cancion)
+        duracion = 0
+        if resultado:
+            try:
+                duracion = int(resultado['cancion'].get('duracionSeg') or 0)
+            except (ValueError, TypeError):
+                duracion = 0
+
+        minutos = duracion // 60
+        segundos = duracion % 60
 
         canciones.append({
-            'id': row[0],
-            'titulo': row[1],
+            'id': id_cancion,
+            'titulo': c.get('titulo', ''),
             'duracion': f'{minutos}:{segundos:02d}',
-            'album': row[3],
-            'artista': row[4],
-            'fecha': row[5]
+            'album': c.get('album', ''),
+            'artista': c.get('artista', ''),
+            'fecha': c.get('fechaAgregado', '')
         })
 
+    # Canciones disponibles (activas y que no estén en la playlist)
     disponibles = []
 
-    for row in disponibles_rows:
+    for artista in artistas_col.find().sort("nombreArtistico", 1):
+        nombre_artista = artista.get('nombreArtistico', '')
+        for album in artista.get('albumes', []):
+            for cancion in album.get('canciones', []):
+                if (cancion.get('estadoCancion') == 'Activo' and
+                    cancion.get('idCancion') not in canciones_ids_en_playlist):
+                    disponibles.append({
+                        'id': cancion['idCancion'],
+                        'titulo': cancion['titulo'],
+                        'album': album.get('titulo', ''),
+                        'artista': nombre_artista
+                    })
 
-        disponibles.append({
-            'id': row[0],
-            'titulo': row[1],
-            'album': row[2],
-            'artista': row[3]
-        })
+    disponibles.sort(key=lambda d: (str(d['artista'] or ''), str(d['titulo'] or '')))
 
     return render(request, 'playlists_detalle.html', {
         'playlist': playlist,
@@ -897,29 +781,26 @@ def playlists_agregar_cancion(request, idPlaylist):
 
     if request.method == 'POST':
 
-        idCancion = request.POST['cancion']
+        idCancion = int(request.POST['cancion'])
 
-        with connection.cursor() as cursor:
+        # Buscar info de la canción
+        resultado = _buscar_cancion(idCancion)
 
-            cursor.execute("""
-                IF NOT EXISTS (
-                    SELECT 1
-                    FROM Interaccion.PlaylistCancion
-                    WHERE idPlaylist = %s
-                      AND idCancion = %s
-                )
-                BEGIN
-                    INSERT INTO Interaccion.PlaylistCancion
-                    (idPlaylist, idCancion, fechaAgregado)
+        if resultado:
+            cancion_data = {
+                'idCancion': idCancion,
+                'titulo': resultado['cancion'].get('titulo', ''),
+                'artista': resultado.get('nombreArtistico', ''),
+                'album': resultado.get('albumTitulo', ''),
+                'idUsuarioAgrego': request.session['idUsuario'],
+                'fechaAgregado': datetime.now().strftime('%Y-%m-%d %H:%M')
+            }
 
-                    VALUES (%s, %s, GETDATE())
-                END
-            """, [
-                idPlaylist,
-                idCancion,
-                idPlaylist,
-                idCancion
-            ])
+            # Agregar solo si no existe
+            playlists_col.update_one(
+                {"idPlaylist": idPlaylist, "canciones.idCancion": {"$ne": idCancion}},
+                {"$push": {"canciones": cancion_data}}
+            )
 
     return redirect('playlists_detalle', idPlaylist=idPlaylist)
 
@@ -937,16 +818,10 @@ def playlists_quitar_cancion(request, idPlaylist, idCancion):
 
     if request.method == 'POST':
 
-        with connection.cursor() as cursor:
-
-            cursor.execute("""
-                DELETE FROM Interaccion.PlaylistCancion
-                WHERE idPlaylist = %s
-                  AND idCancion = %s
-            """, [
-                idPlaylist,
-                idCancion
-            ])
+        playlists_col.update_one(
+            {"idPlaylist": idPlaylist},
+            {"$pull": {"canciones": {"idCancion": idCancion}}}
+        )
 
     return redirect('playlists_detalle', idPlaylist=idPlaylist)
 
@@ -961,26 +836,16 @@ def usuarios_listar(request):
     if not es_administrador(request):
         return acceso_denegado(request)
 
-    with connection.cursor() as cursor:
-
-        cursor.execute("""
-            SELECT idUsuario, nombre, email, tipoUsuario, estado
-            FROM Seguridad.Usuario
-            ORDER BY idUsuario
-        """)
-
-        rows = cursor.fetchall()
-
     usuarios = []
 
-    for row in rows:
+    for u in usuarios_col.find().sort("idUsuario", 1):
 
         usuarios.append({
-            'id': row[0],
-            'nombre': row[1],
-            'email': row[2],
-            'tipo': row[3],
-            'estado': row[4]
+            'id': u.get('idUsuario'),
+            'nombre': u.get('nombre', ''),
+            'email': u.get('email', ''),
+            'tipo': u.get('tipoUsuario', ''),
+            'estado': u.get('estado', '')
         })
 
     return render(request, 'usuarios_listar.html', {
@@ -1004,14 +869,21 @@ def usuarios_crear(request):
         contrasena = request.POST['contrasena']
         tipo = request.POST['tipo']
 
-        with connection.cursor() as cursor:
+        nuevo_id = _siguiente_id(usuarios_col, 'idUsuario')
 
-            cursor.execute("""
-                INSERT INTO Seguridad.Usuario
-                (nombre, email, contrasena, tipoUsuario, estado)
+        nuevo_usuario = {
+            "idUsuario": nuevo_id,
+            "nombre": nombre,
+            "email": email,
+            "contrasena": contrasena,
+            "tipoUsuario": tipo,
+            "estado": "Activo",
+            "suscripciones": [],
+            "artistasSeguidos": [],
+            "cancionesLike": []
+        }
 
-                VALUES (%s, %s, %s, %s, 'Activo')
-            """, [nombre, email, contrasena, tipo])
+        usuarios_col.insert_one(nuevo_usuario)
 
         return redirect('usuarios_listar')
 
@@ -1026,61 +898,36 @@ def usuarios_editar(request, idUsuario):
     if not es_administrador(request):
         return acceso_denegado(request)
 
-    with connection.cursor() as cursor:
+    if request.method == 'POST':
 
-        if request.method == 'POST':
+        nombre = request.POST['nombre']
+        email = request.POST['email']
+        contrasena = request.POST['contrasena']
+        tipo = request.POST['tipo']
+        estado = request.POST['estado']
 
-            nombre = request.POST['nombre']
-            email = request.POST['email']
-            contrasena = request.POST['contrasena']
-            tipo = request.POST['tipo']
-            estado = request.POST['estado']
+        usuarios_col.update_one(
+            {"idUsuario": idUsuario},
+            {"$set": {
+                "nombre": nombre,
+                "email": email,
+                "contrasena": contrasena,
+                "tipoUsuario": tipo,
+                "estado": estado
+            }}
+        )
 
-            cursor.execute("""
-                UPDATE Seguridad.Usuario
+        return redirect('usuarios_listar')
 
-                SET
-                    nombre = %s,
-                    email = %s,
-                    contrasena = %s,
-                    tipoUsuario = %s,
-                    estado = %s
-
-                WHERE idUsuario = %s
-            """, [
-                nombre,
-                email,
-                contrasena,
-                tipo,
-                estado,
-                idUsuario
-            ])
-
-            return redirect('usuarios_listar')
-
-        cursor.execute("""
-            SELECT
-                idUsuario,
-                nombre,
-                email,
-                contrasena,
-                tipoUsuario,
-                estado
-
-            FROM Seguridad.Usuario
-
-            WHERE idUsuario = %s
-        """, [idUsuario])
-
-        row = cursor.fetchone()
+    u = usuarios_col.find_one({"idUsuario": idUsuario})
 
     usuario = {
-        'id': row[0],
-        'nombre': row[1],
-        'email': row[2],
-        'contrasena': row[3],
-        'tipo': row[4],
-        'estado': row[5]
+        'id': u.get('idUsuario'),
+        'nombre': u.get('nombre', ''),
+        'email': u.get('email', ''),
+        'contrasena': u.get('contrasena', ''),
+        'tipo': u.get('tipoUsuario', ''),
+        'estado': u.get('estado', '')
     }
 
     return render(request, 'usuarios_form.html', {
@@ -1096,12 +943,7 @@ def usuarios_eliminar(request, idUsuario):
     if not es_administrador(request):
         return acceso_denegado(request)
 
-    with connection.cursor() as cursor:
-
-        cursor.execute("""
-            DELETE FROM Seguridad.Usuario
-            WHERE idUsuario = %s
-        """, [idUsuario])
+    usuarios_col.delete_one({"idUsuario": idUsuario})
 
     return redirect('usuarios_listar')
 
@@ -1113,36 +955,18 @@ def artistas_listar(request):
     if not es_gestor_o_admin(request):
         return acceso_denegado(request)
 
-    with connection.cursor() as cursor:
-
-        cursor.execute("""
-            SELECT
-                a.idArtista,
-                a.nombreArtistico,
-                a.pais,
-                a.estadoArtista,
-                d.nombreDisquera
-
-            FROM Catalogo.Artista a
-
-            LEFT JOIN Catalogo.Discografia d
-                ON a.idDiscografica = d.idDiscografica
-
-            ORDER BY a.idArtista
-        """)
-
-        rows = cursor.fetchall()
-
     artistas = []
 
-    for row in rows:
+    for a in artistas_col.find().sort("idArtista", 1):
+
+        disc = a.get('discografica', {})
 
         artistas.append({
-            'id': row[0],
-            'nombre': row[1],
-            'pais': row[2],
-            'estado': row[3],
-            'discografica': row[4]
+            'id': a.get('idArtista'),
+            'nombre': a.get('nombreArtistico', ''),
+            'pais': a.get('pais', ''),
+            'estado': a.get('estadoArtista', ''),
+            'discografica': disc.get('nombreDisquera', '') if disc else ''
         })
 
     return render(request, 'artistas_listar.html', {
@@ -1158,22 +982,22 @@ def artistas_crear(request):
     if not es_gestor_o_admin(request):
         return acceso_denegado(request)
 
-    with connection.cursor() as cursor:
-
-        cursor.execute("""
-            SELECT idDiscografica, nombreDisquera
-            FROM Catalogo.Discografia
-        """)
-
-        discograficas_rows = cursor.fetchall()
+    # Obtener discográficas únicas de los artistas existentes
+    pipeline = [
+        {"$match": {"discografica": {"$exists": True, "$ne": None}}},
+        {"$group": {
+            "_id": "$discografica.idDiscografica",
+            "nombre": {"$first": "$discografica.nombreDisquera"},
+            "pais": {"$first": "$discografica.paisDisquera"}
+        }},
+        {"$sort": {"nombre": 1}}
+    ]
 
     discograficas = []
-
-    for row in discograficas_rows:
-
+    for doc in artistas_col.aggregate(pipeline):
         discograficas.append({
-            'id': row[0],
-            'nombre': row[1]
+            'id': doc['_id'],
+            'nombre': doc.get('nombre', '')
         })
 
     if request.method == 'POST':
@@ -1182,28 +1006,28 @@ def artistas_crear(request):
         biografia = request.POST['biografia']
         pais = request.POST['pais']
         estado = request.POST['estado']
-        discografica = request.POST['discografica']
+        disc_id = int(request.POST['discografica'])
 
-        with connection.cursor() as cursor:
+        # Buscar info de la discográfica
+        disc_doc = artistas_col.find_one(
+            {"discografica.idDiscografica": disc_id},
+            {"discografica": 1}
+        )
+        discografica_data = disc_doc.get('discografica', {}) if disc_doc else {"idDiscografica": disc_id}
 
-            cursor.execute("""
-                INSERT INTO Catalogo.Artista
-                (
-                    nombreArtistico,
-                    biografia,
-                    pais,
-                    estadoArtista,
-                    idDiscografica
-                )
+        nuevo_id = _siguiente_id(artistas_col, 'idArtista')
 
-                VALUES (%s, %s, %s, %s, %s)
-            """, [
-                nombre,
-                biografia,
-                pais,
-                estado,
-                discografica
-            ])
+        nuevo_artista = {
+            "idArtista": nuevo_id,
+            "nombreArtistico": nombre,
+            "biografia": biografia,
+            "pais": pais,
+            "estadoArtista": estado,
+            "discografica": discografica_data,
+            "albumes": []
+        }
+
+        artistas_col.insert_one(nuevo_artista)
 
         return redirect('artistas_listar')
 
@@ -1220,79 +1044,61 @@ def artistas_editar(request, idArtista):
     if not es_gestor_o_admin(request):
         return acceso_denegado(request)
 
-    with connection.cursor() as cursor:
-
-        cursor.execute("""
-            SELECT idDiscografica, nombreDisquera
-            FROM Catalogo.Discografia
-        """)
-
-        discograficas_rows = cursor.fetchall()
+    # Obtener discográficas únicas
+    pipeline = [
+        {"$match": {"discografica": {"$exists": True, "$ne": None}}},
+        {"$group": {
+            "_id": "$discografica.idDiscografica",
+            "nombre": {"$first": "$discografica.nombreDisquera"},
+            "pais": {"$first": "$discografica.paisDisquera"}
+        }},
+        {"$sort": {"nombre": 1}}
+    ]
 
     discograficas = []
-
-    for row in discograficas_rows:
-
+    for doc in artistas_col.aggregate(pipeline):
         discograficas.append({
-            'id': row[0],
-            'nombre': row[1]
+            'id': doc['_id'],
+            'nombre': doc.get('nombre', '')
         })
 
-    with connection.cursor() as cursor:
+    if request.method == 'POST':
 
-        if request.method == 'POST':
+        nombre = request.POST['nombre']
+        biografia = request.POST['biografia']
+        pais = request.POST['pais']
+        estado = request.POST['estado']
+        disc_id = int(request.POST['discografica'])
 
-            nombre = request.POST['nombre']
-            biografia = request.POST['biografia']
-            pais = request.POST['pais']
-            estado = request.POST['estado']
-            discografica = request.POST['discografica']
+        # Buscar info de la discográfica
+        disc_doc = artistas_col.find_one(
+            {"discografica.idDiscografica": disc_id},
+            {"discografica": 1}
+        )
+        discografica_data = disc_doc.get('discografica', {}) if disc_doc else {"idDiscografica": disc_id}
 
-            cursor.execute("""
-                UPDATE Catalogo.Artista
+        artistas_col.update_one(
+            {"idArtista": idArtista},
+            {"$set": {
+                "nombreArtistico": nombre,
+                "biografia": biografia,
+                "pais": pais,
+                "estadoArtista": estado,
+                "discografica": discografica_data
+            }}
+        )
 
-                SET
-                    nombreArtistico = %s,
-                    biografia = %s,
-                    pais = %s,
-                    estadoArtista = %s,
-                    idDiscografica = %s
+        return redirect('artistas_listar')
 
-                WHERE idArtista = %s
-            """, [
-                nombre,
-                biografia,
-                pais,
-                estado,
-                discografica,
-                idArtista
-            ])
-
-            return redirect('artistas_listar')
-
-        cursor.execute("""
-            SELECT
-                idArtista,
-                nombreArtistico,
-                biografia,
-                pais,
-                estadoArtista,
-                idDiscografica
-
-            FROM Catalogo.Artista
-
-            WHERE idArtista = %s
-        """, [idArtista])
-
-        row = cursor.fetchone()
+    a = artistas_col.find_one({"idArtista": idArtista})
 
     artista = {
-        'id': row[0],
-        'nombre': row[1],
-        'biografia': row[2],
-        'pais': row[3],
-        'estado': row[4],
-        'discografica': row[5]
+        'id': a.get('idArtista'),
+        'nombre': a.get('nombreArtistico', ''),
+        'biografia': a.get('biografia', ''),
+        'pais': a.get('pais', ''),
+        'estado': a.get('estadoArtista', ''),
+        'discografica': a.get('discografica', {}).get('idDiscografica') if a.get('discografica') else None
     }
 
     return render(request, 'artistas_form.html', {
@@ -1309,12 +1115,7 @@ def artistas_eliminar(request, idArtista):
     if not es_gestor_o_admin(request):
         return acceso_denegado(request)
 
-    with connection.cursor() as cursor:
-
-        cursor.execute("""
-            DELETE FROM Catalogo.Artista
-            WHERE idArtista = %s
-        """, [idArtista])
+    artistas_col.delete_one({"idArtista": idArtista})
 
     return redirect('artistas_listar')
 
@@ -1327,50 +1128,23 @@ def albumes_admin(request):
     if not es_gestor_o_admin(request):
         return acceso_denegado(request)
 
-    with connection.cursor() as cursor:
-
-        cursor.execute("""
-            SELECT
-                al.idAlbum,
-                al.titulo,
-                al.fechaLanzamiento,
-                al.tipo,
-                ar.nombreArtistico,
-                COUNT(c.idCancion)
-
-            FROM Catalogo.Album al
-
-            INNER JOIN Catalogo.Artista ar
-                ON al.idArtista = ar.idArtista
-
-            LEFT JOIN Catalogo.Cancion c
-                ON al.idAlbum = c.idAlbum
-
-            GROUP BY
-                al.idAlbum,
-                al.titulo,
-                al.fechaLanzamiento,
-                al.tipo,
-                ar.nombreArtistico
-
-            ORDER BY al.idAlbum DESC
-        """)
-
-        rows = cursor.fetchall()
-
     albumes = []
 
-    for row in rows:
+    for artista in artistas_col.find():
+        nombre_artista = artista.get('nombreArtistico', '')
+        for album in artista.get('albumes', []):
+            albumes.append({
+                'id': album.get('idAlbum'),
+                'titulo': album.get('titulo', ''),
+                'fecha': album.get('fechaLanzamiento', ''),
+                'tipo': album.get('tipo', ''),
+                'artista': nombre_artista,
+                'canciones': len(album.get('canciones', [])),
+                'imagen': imagen_album(album.get('titulo', ''), nombre_artista)
+            })
 
-        albumes.append({
-            'id': row[0],
-            'titulo': row[1],
-            'fecha': row[2],
-            'tipo': row[3],
-            'artista': row[4],
-            'canciones': row[5],
-            'imagen': imagen_album(row[1], row[4])
-        })
+    # Ordenar por idAlbum descendente
+    albumes.sort(key=lambda a: int(a.get('id') or 0), reverse=True)
 
     return render(request, 'albumes_admin_listar.html', {
         'albumes': albumes
@@ -1381,45 +1155,31 @@ def canciones_admin(request):
     if not es_gestor_o_admin(request):
         return acceso_denegado(request)
 
-    with connection.cursor() as cursor:
-
-        cursor.execute("""
-            SELECT
-                c.idCancion,
-                c.titulo,
-                c.duracionSeg,
-                c.estadoCancion,
-                al.titulo,
-                ar.nombreArtistico
-
-            FROM Catalogo.Cancion c
-
-            INNER JOIN Catalogo.Album al
-                ON c.idAlbum = al.idAlbum
-
-            INNER JOIN Catalogo.Artista ar
-                ON al.idArtista = ar.idArtista
-
-            ORDER BY c.idCancion DESC
-        """)
-
-        rows = cursor.fetchall()
-
     canciones = []
 
-    for row in rows:
+    for artista in artistas_col.find():
+        nombre_artista = artista.get('nombreArtistico', '')
+        for album in artista.get('albumes', []):
+            titulo_album = album.get('titulo', '')
+            for cancion in album.get('canciones', []):
+                try:
+                    duracion = int(cancion.get('duracionSeg') or 0)
+                except (ValueError, TypeError):
+                    duracion = 0
+                minutos = duracion // 60
+                segundos = duracion % 60
 
-        minutos = row[2] // 60
-        segundos = row[2] % 60
+                canciones.append({
+                    'id': cancion.get('idCancion'),
+                    'titulo': cancion.get('titulo', ''),
+                    'duracion': f'{minutos}:{segundos:02d}',
+                    'estado': cancion.get('estadoCancion', ''),
+                    'album': titulo_album,
+                    'artista': nombre_artista
+                })
 
-        canciones.append({
-            'id': row[0],
-            'titulo': row[1],
-            'duracion': f'{minutos}:{segundos:02d}',
-            'estado': row[3],
-            'album': row[4],
-            'artista': row[5]
-        })
+    # Ordenar por idCancion descendente
+    canciones.sort(key=lambda c: int(c.get('id') or 0), reverse=True)
 
     return render(request, 'canciones_admin_listar.html', {
         'canciones': canciones
@@ -1430,243 +1190,173 @@ def reportes(request):
     if not es_gestor_o_admin(request):
         return acceso_denegado(request)
 
-    with connection.cursor() as cursor:
+    # --- Totales simples ---
+    total_usuarios = usuarios_col.count_documents({})
+    usuarios_activos = usuarios_col.count_documents({"estado": "Activo"})
+    usuarios_inactivos = usuarios_col.count_documents({"estado": {"$ne": "Activo"}})
+    total_artistas = artistas_col.count_documents({})
+    total_playlists = playlists_col.count_documents({})
 
-        cursor.execute("SELECT COUNT(*) FROM Seguridad.Usuario")
-        total_usuarios = cursor.fetchone()[0]
+    # Total álbumes
+    pipeline_albumes = [
+        {"$project": {"count": {"$size": {"$ifNull": ["$albumes", []]}}}},
+        {"$group": {"_id": None, "total": {"$sum": "$count"}}}
+    ]
+    result = list(artistas_col.aggregate(pipeline_albumes))
+    total_albumes = result[0]["total"] if result else 0
 
-        cursor.execute("SELECT COUNT(*) FROM Seguridad.Usuario WHERE estado = 'Activo'")
-        usuarios_activos = cursor.fetchone()[0]
+    # Total canciones
+    pipeline_canciones = [
+        {"$unwind": {"path": "$albumes", "preserveNullAndEmptyArrays": True}},
+        {"$project": {"count": {"$size": {"$ifNull": ["$albumes.canciones", []]}}}},
+        {"$group": {"_id": None, "total": {"$sum": "$count"}}}
+    ]
+    result = list(artistas_col.aggregate(pipeline_canciones))
+    total_canciones = result[0]["total"] if result else 0
 
-        cursor.execute("SELECT COUNT(*) FROM Seguridad.Usuario WHERE estado <> 'Activo'")
-        usuarios_inactivos = cursor.fetchone()[0]
+    # Total likes
+    pipeline_likes = [
+        {"$project": {"count": {"$size": {"$ifNull": ["$cancionesLike", []]}}}},
+        {"$group": {"_id": None, "total": {"$sum": "$count"}}}
+    ]
+    result = list(usuarios_col.aggregate(pipeline_likes))
+    total_likes = result[0]["total"] if result else 0
 
-        cursor.execute("SELECT COUNT(*) FROM Catalogo.Artista")
-        total_artistas = cursor.fetchone()[0]
+    # --- Usuarios por tipo ---
+    pipeline = [
+        {"$group": {"_id": "$tipoUsuario", "total": {"$sum": 1}}},
+        {"$sort": {"total": -1}}
+    ]
+    usuarios_por_tipo = [
+        {"tipo": doc["_id"], "total": doc["total"]}
+        for doc in usuarios_col.aggregate(pipeline)
+    ]
 
-        cursor.execute("SELECT COUNT(*) FROM Catalogo.Album")
-        total_albumes = cursor.fetchone()[0]
+    # --- Usuarios por estado ---
+    pipeline = [
+        {"$group": {"_id": "$estado", "total": {"$sum": 1}}},
+        {"$sort": {"total": -1}}
+    ]
+    usuarios_por_estado = [
+        {"estado": doc["_id"], "total": doc["total"]}
+        for doc in usuarios_col.aggregate(pipeline)
+    ]
 
-        cursor.execute("SELECT COUNT(*) FROM Catalogo.Cancion")
-        total_canciones = cursor.fetchone()[0]
-
-        cursor.execute("SELECT COUNT(*) FROM Interaccion.Playlist")
-        total_playlists = cursor.fetchone()[0]
-
-        cursor.execute("SELECT COUNT(*) FROM Interaccion.LikeCancion")
-        total_likes = cursor.fetchone()[0]
-
-        cursor.execute("""
-            SELECT tipoUsuario, COUNT(*)
-            FROM Seguridad.Usuario
-            GROUP BY tipoUsuario
-            ORDER BY COUNT(*) DESC
-        """)
-        usuarios_por_tipo_rows = cursor.fetchall()
-
-        cursor.execute("""
-            SELECT estado, COUNT(*)
-            FROM Seguridad.Usuario
-            GROUP BY estado
-            ORDER BY COUNT(*) DESC
-        """)
-        usuarios_por_estado_rows = cursor.fetchall()
-
-        cursor.execute("""
-            SELECT TOP 10
-                c.titulo,
-                ar.nombreArtistico,
-                al.titulo,
-                COUNT(lc.idUsuario) AS totalLikes
-
-            FROM Catalogo.Cancion c
-
-            INNER JOIN Catalogo.Album al
-                ON c.idAlbum = al.idAlbum
-
-            INNER JOIN Catalogo.Artista ar
-                ON al.idArtista = ar.idArtista
-
-            LEFT JOIN Interaccion.LikeCancion lc
-                ON c.idCancion = lc.idCancion
-
-            GROUP BY
-                c.titulo,
-                ar.nombreArtistico,
-                al.titulo
-
-            ORDER BY totalLikes DESC, c.titulo
-        """)
-        canciones_top_rows = cursor.fetchall()
-
-        cursor.execute("""
-            SELECT TOP 10
-                p.nombrePlaylist,
-                p.tipoPlaylist,
-                u.nombre,
-                COUNT(pc.idCancion) AS totalCanciones
-
-            FROM Interaccion.Playlist p
-
-            INNER JOIN Seguridad.Usuario u
-                ON p.idUsuarioCreador = u.idUsuario
-
-            LEFT JOIN Interaccion.PlaylistCancion pc
-                ON p.idPlaylist = pc.idPlaylist
-
-            GROUP BY
-                p.nombrePlaylist,
-                p.tipoPlaylist,
-                u.nombre
-
-            ORDER BY totalCanciones DESC, p.nombrePlaylist
-        """)
-        playlists_top_rows = cursor.fetchall()
-
-        cursor.execute("""
-            SELECT TOP 10
-                ar.nombreArtistico,
-                COUNT(c.idCancion) AS totalCanciones,
-                COUNT(DISTINCT al.idAlbum) AS totalAlbumes
-
-            FROM Catalogo.Artista ar
-
-            LEFT JOIN Catalogo.Album al
-                ON ar.idArtista = al.idArtista
-
-            LEFT JOIN Catalogo.Cancion c
-                ON al.idAlbum = c.idAlbum
-
-            GROUP BY ar.nombreArtistico
-
-            ORDER BY totalCanciones DESC, ar.nombreArtistico
-        """)
-        artistas_top_rows = cursor.fetchall()
-
-        cursor.execute("""
-            SELECT TOP 10
-                u.nombre,
-                u.email,
-                u.tipoUsuario,
-                COUNT(lc.idCancion) AS totalLikes
-
-            FROM Seguridad.Usuario u
-
-            LEFT JOIN Interaccion.LikeCancion lc
-                ON u.idUsuario = lc.idUsuario
-
-            GROUP BY
-                u.nombre,
-                u.email,
-                u.tipoUsuario
-
-            ORDER BY totalLikes DESC, u.nombre
-        """)
-        usuarios_likes_rows = cursor.fetchall()
-
-        cursor.execute("""
-            SELECT TOP 10
-                u.nombre,
-                u.email,
-                u.tipoUsuario,
-                COUNT(p.idPlaylist) AS totalPlaylists
-
-            FROM Seguridad.Usuario u
-
-            LEFT JOIN Interaccion.Playlist p
-                ON u.idUsuario = p.idUsuarioCreador
-
-            GROUP BY
-                u.nombre,
-                u.email,
-                u.tipoUsuario
-
-            ORDER BY totalPlaylists DESC, u.nombre
-        """)
-        usuarios_playlists_rows = cursor.fetchall()
-
-        cursor.execute("""
-            SELECT TOP 12
-                u.idUsuario,
-                u.nombre,
-                u.email,
-                u.tipoUsuario,
-                u.estado
-
-            FROM Seguridad.Usuario u
-
-            WHERE u.estado <> 'Activo'
-
-            ORDER BY u.idUsuario DESC
-        """)
-        usuarios_desconectados_rows = cursor.fetchall()
-
-    usuarios_por_tipo = []
-    for row in usuarios_por_tipo_rows:
-        usuarios_por_tipo.append({
-            'tipo': row[0],
-            'total': row[1]
-        })
-
-    usuarios_por_estado = []
-    for row in usuarios_por_estado_rows:
-        usuarios_por_estado.append({
-            'estado': row[0],
-            'total': row[1]
-        })
+    # --- Top 10 canciones por likes ---
+    # Contar likes por canción desde todos los usuarios
+    pipeline = [
+        {"$unwind": {"path": "$cancionesLike", "preserveNullAndEmptyArrays": False}},
+        {"$group": {
+            "_id": "$cancionesLike.idCancion",
+            "titulo": {"$first": "$cancionesLike.titulo"},
+            "totalLikes": {"$sum": 1}
+        }},
+        {"$sort": {"totalLikes": -1, "titulo": 1}},
+        {"$limit": 10}
+    ]
+    likes_por_cancion = list(usuarios_col.aggregate(pipeline))
 
     canciones_top = []
-    for row in canciones_top_rows:
+    for doc in likes_por_cancion:
+        resultado = _buscar_cancion(doc["_id"])
         canciones_top.append({
-            'titulo': row[0],
-            'artista': row[1],
-            'album': row[2],
-            'likes': row[3]
+            'titulo': doc.get('titulo', ''),
+            'artista': resultado.get('nombreArtistico', '') if resultado else '',
+            'album': resultado.get('albumTitulo', '') if resultado else '',
+            'likes': doc['totalLikes']
         })
 
-    playlists_top = []
-    for row in playlists_top_rows:
-        playlists_top.append({
-            'nombre': row[0],
-            'tipo': row[1],
-            'creador': row[2],
-            'canciones': row[3]
-        })
+    # --- Top 10 playlists por canciones ---
+    pipeline = [
+        {"$project": {
+            "nombre": "$nombrePlaylist",
+            "tipo": "$tipoPlaylist",
+            "creador": "$creador.nombre",
+            "totalCanciones": {"$size": {"$ifNull": ["$canciones", []]}}
+        }},
+        {"$sort": {"totalCanciones": -1, "nombre": 1}},
+        {"$limit": 10}
+    ]
+    playlists_top = [
+        {"nombre": doc["nombre"], "tipo": doc["tipo"],
+         "creador": doc["creador"], "canciones": doc["totalCanciones"]}
+        for doc in playlists_col.aggregate(pipeline)
+    ]
 
-    artistas_top = []
-    for row in artistas_top_rows:
-        artistas_top.append({
-            'nombre': row[0],
-            'canciones': row[1],
-            'albumes': row[2]
-        })
+    # --- Top 10 artistas por canciones ---
+    pipeline = [
+        {"$addFields": {
+            "totalCanciones": {
+                "$reduce": {
+                    "input": {"$ifNull": ["$albumes", []]},
+                    "initialValue": 0,
+                    "in": {"$add": ["$$value", {"$size": {"$ifNull": ["$$this.canciones", []]}}]}
+                }
+            },
+            "totalAlbumes": {"$size": {"$ifNull": ["$albumes", []]}}
+        }},
+        {"$project": {
+            "nombre": "$nombreArtistico",
+            "totalCanciones": 1,
+            "totalAlbumes": 1
+        }},
+        {"$sort": {"totalCanciones": -1, "nombre": 1}},
+        {"$limit": 10}
+    ]
+    artistas_top = [
+        {"nombre": doc["nombre"], "canciones": doc["totalCanciones"],
+         "albumes": doc["totalAlbumes"]}
+        for doc in artistas_col.aggregate(pipeline)
+    ]
 
-    usuarios_likes = []
-    for row in usuarios_likes_rows:
-        usuarios_likes.append({
-            'nombre': row[0],
-            'email': row[1],
-            'tipo': row[2],
-            'likes': row[3]
-        })
+    # --- Top 10 usuarios por likes ---
+    pipeline = [
+        {"$project": {
+            "nombre": 1,
+            "email": 1,
+            "tipoUsuario": 1,
+            "totalLikes": {"$size": {"$ifNull": ["$cancionesLike", []]}}
+        }},
+        {"$sort": {"totalLikes": -1, "nombre": 1}},
+        {"$limit": 10}
+    ]
+    usuarios_likes = [
+        {"nombre": doc["nombre"], "email": doc["email"],
+         "tipo": doc["tipoUsuario"], "likes": doc["totalLikes"]}
+        for doc in usuarios_col.aggregate(pipeline)
+    ]
+
+    # --- Top 10 usuarios por playlists ---
+    # Contar playlists por usuario
+    pipeline_pl = [
+        {"$group": {"_id": "$creador.idUsuario", "total": {"$sum": 1}}}
+    ]
+    playlist_counts = {}
+    for doc in playlists_col.aggregate(pipeline_pl):
+        playlist_counts[doc["_id"]] = doc["total"]
 
     usuarios_playlists = []
-    for row in usuarios_playlists_rows:
+    for u in usuarios_col.find():
+        count = playlist_counts.get(u["idUsuario"], 0)
         usuarios_playlists.append({
-            'nombre': row[0],
-            'email': row[1],
-            'tipo': row[2],
-            'playlists': row[3]
+            'nombre': u.get('nombre', ''),
+            'email': u.get('email', ''),
+            'tipo': u.get('tipoUsuario', ''),
+            'playlists': count
         })
 
+    usuarios_playlists.sort(key=lambda x: (-x['playlists'], str(x['nombre'] or '')))
+    usuarios_playlists = usuarios_playlists[:10]
+
+    # --- Usuarios desconectados (inactivos) ---
     usuarios_desconectados = []
-    for row in usuarios_desconectados_rows:
+    for u in usuarios_col.find({"estado": {"$ne": "Activo"}}).sort("idUsuario", -1).limit(12):
         usuarios_desconectados.append({
-            'id': row[0],
-            'nombre': row[1],
-            'email': row[2],
-            'tipo': row[3],
-            'estado': row[4]
+            'id': u.get('idUsuario'),
+            'nombre': u.get('nombre', ''),
+            'email': u.get('email', ''),
+            'tipo': u.get('tipoUsuario', ''),
+            'estado': u.get('estado', '')
         })
 
     return render(request, 'reportes.html', {
