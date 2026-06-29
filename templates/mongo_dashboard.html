@@ -1,0 +1,177 @@
+{% extends 'base.html' %}
+
+{% block title %}
+MongoDB | StreamFlow
+{% endblock %}
+
+{% block content %}
+
+<div class="mb-8 flex items-center justify-between">
+    <div>
+        <p class="text-green-400 font-bold uppercase tracking-[0.25em] text-xs">Fase 7 NoSQL</p>
+        <h1 class="text-5xl font-black mt-2">Dashboard MongoDB</h1>
+        <p class="text-slate-400 mt-3">
+            Consulta web de colecciones migradas desde StreamFlowDB hacia MongoDB.
+        </p>
+    </div>
+
+    <div class="bg-green-500/10 border border-green-500/30 text-green-300 px-5 py-3 rounded-2xl text-sm font-bold">
+        Fuente: {{ source }}
+    </div>
+</div>
+
+<section class="bg-zinc-950/80 border border-white/10 rounded-3xl p-6 mb-8">
+    <div class="grid grid-cols-3 gap-4 text-sm">
+        <div>
+            <p class="text-slate-500">Base de datos</p>
+            <p class="font-black text-xl">{{ database }}</p>
+        </div>
+        <div>
+            <p class="text-slate-500">URI configurada</p>
+            <p class="font-mono text-green-300 break-all">{{ mongo_uri }}</p>
+        </div>
+        <div>
+            <p class="text-slate-500">Estado</p>
+            <p class="font-black text-xl">
+                {% if source == "MongoDB" %}
+                Conectado a MongoDB
+                {% else %}
+                Modo demo con JSON
+                {% endif %}
+            </p>
+        </div>
+    </div>
+</section>
+
+<div class="grid grid-cols-5 gap-5 mb-8">
+    <div class="bg-zinc-950/80 border border-white/10 rounded-3xl p-5">
+        <p class="text-slate-400 text-sm">Usuarios</p>
+        <h2 class="text-4xl font-black mt-2">{{ total_usuarios }}</h2>
+        <p class="text-green-400 text-sm mt-2">{{ usuarios_activos }} activos</p>
+    </div>
+
+    <div class="bg-zinc-950/80 border border-white/10 rounded-3xl p-5">
+        <p class="text-slate-400 text-sm">Artistas</p>
+        <h2 class="text-4xl font-black mt-2">{{ total_artistas }}</h2>
+        <p class="text-cyan-400 text-sm mt-2">con albumes embebidos</p>
+    </div>
+
+    <div class="bg-zinc-950/80 border border-white/10 rounded-3xl p-5">
+        <p class="text-slate-400 text-sm">Playlists</p>
+        <h2 class="text-4xl font-black mt-2">{{ total_playlists }}</h2>
+        <p class="text-purple-300 text-sm mt-2">documentos anidados</p>
+    </div>
+
+    <div class="bg-zinc-950/80 border border-white/10 rounded-3xl p-5">
+        <p class="text-slate-400 text-sm">Reproducciones</p>
+        <h2 class="text-4xl font-black mt-2">{{ total_reproducciones }}</h2>
+        <p class="text-orange-300 text-sm mt-2">historial musical</p>
+    </div>
+
+    <div class="bg-zinc-950/80 border border-white/10 rounded-3xl p-5">
+        <p class="text-slate-400 text-sm">Notificaciones</p>
+        <h2 class="text-4xl font-black mt-2">{{ total_notificaciones }}</h2>
+        <p class="text-red-300 text-sm mt-2">mensajes del sistema</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-2 gap-6 mb-8">
+    <section class="bg-zinc-950/80 border border-white/10 rounded-3xl p-6">
+        <h2 class="text-2xl font-black mb-5">Usuarios por tipo</h2>
+        <div class="space-y-4">
+            {% for item in usuarios_por_tipo %}
+            <div>
+                <div class="flex justify-between text-sm mb-2">
+                    <span class="text-slate-300">{{ item.tipo }}</span>
+                    <span class="text-green-400 font-bold">{{ item.total }}</span>
+                </div>
+                <div class="h-2 bg-zinc-800 rounded-full">
+                    <div class="h-2 bg-green-500 rounded-full" style="width: {% widthratio item.total total_usuarios 100 %}%"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="bg-zinc-950/80 border border-white/10 rounded-3xl overflow-hidden">
+        <div class="p-6 border-b border-white/10">
+            <h2 class="text-2xl font-black">Playlists desde MongoDB</h2>
+        </div>
+        <table class="w-full text-sm">
+            <thead class="bg-white/5 text-slate-300">
+                <tr>
+                    <th class="text-left p-4">Playlist</th>
+                    <th class="text-left p-4">Creador</th>
+                    <th class="text-right p-4">Canciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for playlist in playlists_resumen %}
+                <tr class="border-t border-white/10">
+                    <td class="p-4">
+                        <p class="font-bold">{{ playlist.nombre }}</p>
+                        <p class="text-slate-500 text-xs">{{ playlist.tipo }}</p>
+                    </td>
+                    <td class="p-4 text-slate-300">{{ playlist.creador }}</td>
+                    <td class="p-4 text-right text-cyan-400 font-black">{{ playlist.canciones }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</div>
+
+<section class="bg-zinc-950/80 border border-white/10 rounded-3xl overflow-hidden mb-8">
+    <div class="p-6 border-b border-white/10">
+        <h2 class="text-2xl font-black">Catalogo de artistas embebido</h2>
+        <p class="text-slate-400 text-sm mt-1">Cada documento de artista contiene discografica, albumes y canciones.</p>
+    </div>
+    <table class="w-full text-sm">
+        <thead class="bg-white/5 text-slate-300">
+            <tr>
+                <th class="text-left p-4">Artista</th>
+                <th class="text-left p-4">Pais</th>
+                <th class="text-right p-4">Albumes</th>
+                <th class="text-right p-4">Canciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for artista in artistas_resumen %}
+            <tr class="border-t border-white/10">
+                <td class="p-4 font-bold">{{ artista.nombre }}</td>
+                <td class="p-4 text-slate-300">{{ artista.pais }}</td>
+                <td class="p-4 text-right text-purple-300 font-black">{{ artista.albumes }}</td>
+                <td class="p-4 text-right text-green-400 font-black">{{ artista.canciones }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+<section class="bg-zinc-950/80 border border-white/10 rounded-3xl overflow-hidden">
+    <div class="p-6 border-b border-white/10">
+        <h2 class="text-2xl font-black">Ultimas reproducciones</h2>
+    </div>
+    <table class="w-full text-sm">
+        <thead class="bg-white/5 text-slate-300">
+            <tr>
+                <th class="text-left p-4">Usuario</th>
+                <th class="text-left p-4">Cancion</th>
+                <th class="text-left p-4">Artista</th>
+                <th class="text-left p-4">Fecha</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for reproduccion in ultimas_reproducciones %}
+            <tr class="border-t border-white/10">
+                <td class="p-4 font-bold">{{ reproduccion.usuario.nombre }}</td>
+                <td class="p-4 text-slate-300">{{ reproduccion.cancion.titulo }}</td>
+                <td class="p-4 text-slate-300">{{ reproduccion.cancion.artista }}</td>
+                <td class="p-4 text-slate-500">{{ reproduccion.fechaReproduccion }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+{% endblock %}

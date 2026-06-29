@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect
 from django.db import connection
 from django.shortcuts import redirect
+from .mongo_service import build_mongo_dashboard
 
 def index(request):
     return redirect('login')
@@ -1687,3 +1688,7 @@ def reportes(request):
         'usuarios_playlists': usuarios_playlists,
         'usuarios_desconectados': usuarios_desconectados
     })
+
+
+def mongo_dashboard(request):
+    return render(request, 'mongo_dashboard.html', build_mongo_dashboard())

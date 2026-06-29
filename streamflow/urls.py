@@ -24,7 +24,8 @@ from .views import (
     artistas_eliminar,
     albumes_admin,
     canciones_admin,
-    reportes
+    reportes,
+    mongo_dashboard
 )
 urlpatterns = [
     path('', index, name='index'),
@@ -53,4 +54,5 @@ urlpatterns = [
     path('albumes-admin/', albumes_admin, name='albumes_admin'),
     path('canciones-admin/', canciones_admin, name='canciones_admin'),
     path('reportes/', reportes, name='reportes'),
+    path('mongo/', mongo_dashboard, name='mongo_dashboard'),
 ]
