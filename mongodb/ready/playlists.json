@@ -1,0 +1,350 @@
+[
+  {
+    "nombrePlaylist": "Mis favoritas",
+    "tipoPlaylist": "Privada",
+    "idPlaylist": 1,
+    "creador": {
+      "idUsuario": 1,
+      "nombre": "Bruno Moreno"
+    },
+    "canciones": [
+      {
+        "idCancion": 1,
+        "titulo": "Titi Me Pregunto",
+        "artista": "Bad Bunny",
+        "album": "Un Verano Sin Ti",
+        "idUsuarioAgrego": 1,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 4,
+        "titulo": "Provenza",
+        "artista": "Karol G",
+        "album": "Manana Sera Bonito",
+        "idUsuarioAgrego": 1,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 10,
+        "titulo": "Nuestro Juramento",
+        "artista": "Julio Jaramillo",
+        "album": "Clasicos del Ecuador",
+        "idUsuarioAgrego": 1,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      }
+    ]
+  },
+  {
+    "nombrePlaylist": "Urbano Latino",
+    "tipoPlaylist": "Publica",
+    "idPlaylist": 2,
+    "creador": {
+      "idUsuario": 2,
+      "nombre": "Miguel Punin"
+    },
+    "canciones": [
+      {
+        "idCancion": 1,
+        "titulo": "Titi Me Pregunto",
+        "artista": "Bad Bunny",
+        "album": "Un Verano Sin Ti",
+        "idUsuarioAgrego": 2,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 5,
+        "titulo": "TQG",
+        "artista": "Karol G",
+        "album": "Manana Sera Bonito",
+        "idUsuarioAgrego": 2,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 13,
+        "titulo": "Normal",
+        "artista": "Feid",
+        "album": "Feliz Cumpleanos Ferxxo",
+        "idUsuarioAgrego": 2,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      }
+    ]
+  },
+  {
+    "nombrePlaylist": "Colaborativa amigos",
+    "tipoPlaylist": "Colaborativa",
+    "idPlaylist": 3,
+    "creador": {
+      "idUsuario": 3,
+      "nombre": "Jose Freire"
+    },
+    "canciones": [
+      {
+        "idCancion": 7,
+        "titulo": "512",
+        "artista": "Mora",
+        "album": "Microdosis",
+        "idUsuarioAgrego": 3,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 10,
+        "titulo": "Nuestro Juramento",
+        "artista": "Julio Jaramillo",
+        "album": "Clasicos del Ecuador",
+        "idUsuarioAgrego": 1,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 18,
+        "titulo": "Blinding Lights",
+        "artista": "The Weeknd",
+        "album": "After Hours",
+        "idUsuarioAgrego": 6,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      }
+    ]
+  },
+  {
+    "nombrePlaylist": "Musica para entrenar",
+    "tipoPlaylist": "Publica",
+    "idPlaylist": 4,
+    "creador": {
+      "idUsuario": 6,
+      "nombre": "Ana Torres"
+    },
+    "canciones": [
+      {
+        "idCancion": 13,
+        "titulo": "Normal",
+        "artista": "Feid",
+        "album": "Feliz Cumpleanos Ferxxo",
+        "idUsuarioAgrego": 6,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 18,
+        "titulo": "Blinding Lights",
+        "artista": "The Weeknd",
+        "album": "After Hours",
+        "idUsuarioAgrego": 6,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 20,
+        "titulo": "Levitating",
+        "artista": "Dua Lipa",
+        "album": "Future Nostalgia",
+        "idUsuarioAgrego": 6,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      }
+    ]
+  },
+  {
+    "nombrePlaylist": "Pop internacional",
+    "tipoPlaylist": "Privada",
+    "idPlaylist": 5,
+    "creador": {
+      "idUsuario": 8,
+      "nombre": "Valeria Castillo"
+    },
+    "canciones": [
+      {
+        "idCancion": 18,
+        "titulo": "Blinding Lights",
+        "artista": "The Weeknd",
+        "album": "After Hours",
+        "idUsuarioAgrego": 8,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 19,
+        "titulo": "Save Your Tears",
+        "artista": "The Weeknd",
+        "album": "After Hours",
+        "idUsuarioAgrego": 8,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 20,
+        "titulo": "Levitating",
+        "artista": "Dua Lipa",
+        "album": "Future Nostalgia",
+        "idUsuarioAgrego": 8,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 21,
+        "titulo": "Dont Start Now",
+        "artista": "Dua Lipa",
+        "album": "Future Nostalgia",
+        "idUsuarioAgrego": 8,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      }
+    ]
+  },
+  {
+    "nombrePlaylist": "Reggaeton actual",
+    "tipoPlaylist": "Publica",
+    "idPlaylist": 6,
+    "creador": {
+      "idUsuario": 10,
+      "nombre": "Camila Ortiz"
+    },
+    "canciones": [
+      {
+        "idCancion": 1,
+        "titulo": "Titi Me Pregunto",
+        "artista": "Bad Bunny",
+        "album": "Un Verano Sin Ti",
+        "idUsuarioAgrego": 10,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 2,
+        "titulo": "Me Porto Bonito",
+        "artista": "Bad Bunny",
+        "album": "Un Verano Sin Ti",
+        "idUsuarioAgrego": 10,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 5,
+        "titulo": "TQG",
+        "artista": "Karol G",
+        "album": "Manana Sera Bonito",
+        "idUsuarioAgrego": 10,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 14,
+        "titulo": "Feliz Cumpleanos Ferxxo",
+        "artista": "Feid",
+        "album": "Feliz Cumpleanos Ferxxo",
+        "idUsuarioAgrego": 10,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      }
+    ]
+  },
+  {
+    "nombrePlaylist": "Noche tranquila",
+    "tipoPlaylist": "Privada",
+    "idPlaylist": 7,
+    "creador": {
+      "idUsuario": 12,
+      "nombre": "Lucia Fernandez"
+    },
+    "canciones": [
+      {
+        "idCancion": 10,
+        "titulo": "Nuestro Juramento",
+        "artista": "Julio Jaramillo",
+        "album": "Clasicos del Ecuador",
+        "idUsuarioAgrego": 12,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 11,
+        "titulo": "Fatalidad",
+        "artista": "Julio Jaramillo",
+        "album": "Clasicos del Ecuador",
+        "idUsuarioAgrego": 12,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 19,
+        "titulo": "Save Your Tears",
+        "artista": "The Weeknd",
+        "album": "After Hours",
+        "idUsuarioAgrego": 12,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      }
+    ]
+  },
+  {
+    "nombrePlaylist": "Clasicos latinos",
+    "tipoPlaylist": "Publica",
+    "idPlaylist": 8,
+    "creador": {
+      "idUsuario": 14,
+      "nombre": "Sofia Herrera"
+    },
+    "canciones": [
+      {
+        "idCancion": 10,
+        "titulo": "Nuestro Juramento",
+        "artista": "Julio Jaramillo",
+        "album": "Clasicos del Ecuador",
+        "idUsuarioAgrego": 14,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 12,
+        "titulo": "Rondando Tu Esquina",
+        "artista": "Julio Jaramillo",
+        "album": "Clasicos del Ecuador",
+        "idUsuarioAgrego": 14,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      },
+      {
+        "idCancion": 16,
+        "titulo": "Suerte",
+        "artista": "Shakira",
+        "album": "Laundry Service",
+        "idUsuarioAgrego": 14,
+        "fechaAgregado": {
+          "$date": "2026-06-28T23:35:00Z"
+        }
+      }
+    ]
+  }
+]

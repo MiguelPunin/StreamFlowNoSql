@@ -1,0 +1,602 @@
+[
+  {
+    "idReproduccion": 1,
+    "usuario": {
+      "idUsuario": 1,
+      "nombre": "Bruno Moreno",
+      "email": "bruno@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 1,
+      "titulo": "Titi Me Pregunto",
+      "artista": "Bad Bunny",
+      "album": "Un Verano Sin Ti"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-10T10:00:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 243,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 2,
+    "usuario": {
+      "idUsuario": 1,
+      "nombre": "Bruno Moreno",
+      "email": "bruno@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 2,
+      "titulo": "Me Porto Bonito",
+      "artista": "Bad Bunny",
+      "album": "Un Verano Sin Ti"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-10T10:05:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 178,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 3,
+    "usuario": {
+      "idUsuario": 1,
+      "nombre": "Bruno Moreno",
+      "email": "bruno@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 4,
+      "titulo": "Provenza",
+      "artista": "Karol G",
+      "album": "Manana Sera Bonito"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-11T12:00:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 180,
+    "fueSaltada": true
+  },
+  {
+    "idReproduccion": 4,
+    "usuario": {
+      "idUsuario": 2,
+      "nombre": "Miguel Punin",
+      "email": "miguel@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 1,
+      "titulo": "Titi Me Pregunto",
+      "artista": "Bad Bunny",
+      "album": "Un Verano Sin Ti"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-11T14:00:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 200,
+    "fueSaltada": true
+  },
+  {
+    "idReproduccion": 5,
+    "usuario": {
+      "idUsuario": 2,
+      "nombre": "Miguel Punin",
+      "email": "miguel@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 10,
+      "titulo": "Nuestro Juramento",
+      "artista": "Julio Jaramillo",
+      "album": "Clasicos del Ecuador"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-12T15:00:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 205,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 6,
+    "usuario": {
+      "idUsuario": 3,
+      "nombre": "Jose Freire",
+      "email": "jose@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 5,
+      "titulo": "TQG",
+      "artista": "Karol G",
+      "album": "Manana Sera Bonito"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-12T17:00:00Z"
+    },
+    "paisReproduccion": "Colombia",
+    "duracionEscuchada": 197,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 7,
+    "usuario": {
+      "idUsuario": 3,
+      "nombre": "Jose Freire",
+      "email": "jose@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 7,
+      "titulo": "512",
+      "artista": "Mora",
+      "album": "Microdosis"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-13T18:00:00Z"
+    },
+    "paisReproduccion": "Peru",
+    "duracionEscuchada": 193,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 8,
+    "usuario": {
+      "idUsuario": 1,
+      "nombre": "Bruno Moreno",
+      "email": "bruno@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 10,
+      "titulo": "Nuestro Juramento",
+      "artista": "Julio Jaramillo",
+      "album": "Clasicos del Ecuador"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-14T09:00:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 205,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 9,
+    "usuario": {
+      "idUsuario": 6,
+      "nombre": "Ana Torres",
+      "email": "ana.torres@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 13,
+      "titulo": "Normal",
+      "artista": "Feid",
+      "album": "Feliz Cumpleanos Ferxxo"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-14T10:30:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 172,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 10,
+    "usuario": {
+      "idUsuario": 6,
+      "nombre": "Ana Torres",
+      "email": "ana.torres@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 14,
+      "titulo": "Feliz Cumpleanos Ferxxo",
+      "artista": "Feid",
+      "album": "Feliz Cumpleanos Ferxxo"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-14T10:35:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 186,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 11,
+    "usuario": {
+      "idUsuario": 7,
+      "nombre": "Carlos Mejia",
+      "email": "carlos.mejia@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 18,
+      "titulo": "Blinding Lights",
+      "artista": "The Weeknd",
+      "album": "After Hours"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-15T11:00:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 200,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 12,
+    "usuario": {
+      "idUsuario": 8,
+      "nombre": "Valeria Castillo",
+      "email": "valeria.castillo@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 20,
+      "titulo": "Levitating",
+      "artista": "Dua Lipa",
+      "album": "Future Nostalgia"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-15T11:20:00Z"
+    },
+    "paisReproduccion": "Colombia",
+    "duracionEscuchada": 203,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 13,
+    "usuario": {
+      "idUsuario": 8,
+      "nombre": "Valeria Castillo",
+      "email": "valeria.castillo@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 21,
+      "titulo": "Dont Start Now",
+      "artista": "Dua Lipa",
+      "album": "Future Nostalgia"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-15T11:25:00Z"
+    },
+    "paisReproduccion": "Colombia",
+    "duracionEscuchada": 183,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 14,
+    "usuario": {
+      "idUsuario": 9,
+      "nombre": "Daniel Rivera",
+      "email": "daniel.rivera@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 16,
+      "titulo": "Suerte",
+      "artista": "Shakira",
+      "album": "Laundry Service"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-16T12:00:00Z"
+    },
+    "paisReproduccion": "Peru",
+    "duracionEscuchada": 196,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 15,
+    "usuario": {
+      "idUsuario": 10,
+      "nombre": "Camila Ortiz",
+      "email": "camila.ortiz@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 5,
+      "titulo": "TQG",
+      "artista": "Karol G",
+      "album": "Manana Sera Bonito"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-16T12:30:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 197,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 16,
+    "usuario": {
+      "idUsuario": 10,
+      "nombre": "Camila Ortiz",
+      "email": "camila.ortiz@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 6,
+      "titulo": "Mientras Me Curo Del Cora",
+      "artista": "Karol G",
+      "album": "Manana Sera Bonito"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-16T12:35:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 120,
+    "fueSaltada": true
+  },
+  {
+    "idReproduccion": 17,
+    "usuario": {
+      "idUsuario": 11,
+      "nombre": "Mateo Sanchez",
+      "email": "mateo.sanchez@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 3,
+      "titulo": "Ojitos Lindos",
+      "artista": "Bad Bunny",
+      "album": "Un Verano Sin Ti"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-17T13:00:00Z"
+    },
+    "paisReproduccion": "Mexico",
+    "duracionEscuchada": 258,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 18,
+    "usuario": {
+      "idUsuario": 12,
+      "nombre": "Lucia Fernandez",
+      "email": "lucia.fernandez@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 19,
+      "titulo": "Save Your Tears",
+      "artista": "The Weeknd",
+      "album": "After Hours"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-17T13:20:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 215,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 19,
+    "usuario": {
+      "idUsuario": 13,
+      "nombre": "Andres Lopez",
+      "email": "andres.lopez@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 8,
+      "titulo": "La Inocente",
+      "artista": "Mora",
+      "album": "Microdosis"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-18T14:00:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 218,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 20,
+    "usuario": {
+      "idUsuario": 14,
+      "nombre": "Sofia Herrera",
+      "email": "sofia.herrera@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 11,
+      "titulo": "Fatalidad",
+      "artista": "Julio Jaramillo",
+      "album": "Clasicos del Ecuador"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-18T15:00:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 190,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 21,
+    "usuario": {
+      "idUsuario": 15,
+      "nombre": "Diego Ramirez",
+      "email": "diego.ramirez@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 12,
+      "titulo": "Rondando Tu Esquina",
+      "artista": "Julio Jaramillo",
+      "album": "Clasicos del Ecuador"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-18T15:30:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 196,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 22,
+    "usuario": {
+      "idUsuario": 6,
+      "nombre": "Ana Torres",
+      "email": "ana.torres@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 1,
+      "titulo": "Titi Me Pregunto",
+      "artista": "Bad Bunny",
+      "album": "Un Verano Sin Ti"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-19T09:00:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 243,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 23,
+    "usuario": {
+      "idUsuario": 7,
+      "nombre": "Carlos Mejia",
+      "email": "carlos.mejia@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 2,
+      "titulo": "Me Porto Bonito",
+      "artista": "Bad Bunny",
+      "album": "Un Verano Sin Ti"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-19T09:20:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 100,
+    "fueSaltada": true
+  },
+  {
+    "idReproduccion": 24,
+    "usuario": {
+      "idUsuario": 8,
+      "nombre": "Valeria Castillo",
+      "email": "valeria.castillo@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 4,
+      "titulo": "Provenza",
+      "artista": "Karol G",
+      "album": "Manana Sera Bonito"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-19T09:40:00Z"
+    },
+    "paisReproduccion": "Colombia",
+    "duracionEscuchada": 210,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 25,
+    "usuario": {
+      "idUsuario": 9,
+      "nombre": "Daniel Rivera",
+      "email": "daniel.rivera@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 13,
+      "titulo": "Normal",
+      "artista": "Feid",
+      "album": "Feliz Cumpleanos Ferxxo"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-20T10:00:00Z"
+    },
+    "paisReproduccion": "Peru",
+    "duracionEscuchada": 172,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 26,
+    "usuario": {
+      "idUsuario": 10,
+      "nombre": "Camila Ortiz",
+      "email": "camila.ortiz@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 18,
+      "titulo": "Blinding Lights",
+      "artista": "The Weeknd",
+      "album": "After Hours"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-20T10:30:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 200,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 27,
+    "usuario": {
+      "idUsuario": 11,
+      "nombre": "Mateo Sanchez",
+      "email": "mateo.sanchez@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 20,
+      "titulo": "Levitating",
+      "artista": "Dua Lipa",
+      "album": "Future Nostalgia"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-20T11:00:00Z"
+    },
+    "paisReproduccion": "Mexico",
+    "duracionEscuchada": 203,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 28,
+    "usuario": {
+      "idUsuario": 12,
+      "nombre": "Lucia Fernandez",
+      "email": "lucia.fernandez@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 21,
+      "titulo": "Dont Start Now",
+      "artista": "Dua Lipa",
+      "album": "Future Nostalgia"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-20T11:30:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 183,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 29,
+    "usuario": {
+      "idUsuario": 13,
+      "nombre": "Andres Lopez",
+      "email": "andres.lopez@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 15,
+      "titulo": "Prohibidox",
+      "artista": "Feid",
+      "album": "Feliz Cumpleanos Ferxxo"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-21T12:00:00Z"
+    },
+    "paisReproduccion": "Ecuador",
+    "duracionEscuchada": 180,
+    "fueSaltada": false
+  },
+  {
+    "idReproduccion": 30,
+    "usuario": {
+      "idUsuario": 14,
+      "nombre": "Sofia Herrera",
+      "email": "sofia.herrera@streamflow.com"
+    },
+    "cancion": {
+      "idCancion": 17,
+      "titulo": "Te Aviso Te Anuncio",
+      "artista": "Shakira",
+      "album": "Laundry Service"
+    },
+    "fechaReproduccion": {
+      "$date": "2026-04-21T12:30:00Z"
+    },
+    "paisReproduccion": "Colombia",
+    "duracionEscuchada": 225,
+    "fueSaltada": false
+  }
+]

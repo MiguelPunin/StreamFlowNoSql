@@ -1687,3 +1687,589 @@ def reportes(request):
         'usuarios_playlists': usuarios_playlists,
         'usuarios_desconectados': usuarios_desconectados
     })
+
+from .mongo_service import (
+    add_like_to_user,
+    add_song_to_playlist,
+    build_report_data,
+    create_artist,
+    create_playlist,
+    create_user,
+    delete_artist,
+    delete_user,
+    get_artist_by_id,
+    get_playlist_by_id,
+    get_song_by_id,
+    get_user_by_credentials,
+    get_user_by_id,
+    list_active_users,
+    list_albums,
+    list_artists,
+    list_available_songs_for_playlist,
+    list_discograficas,
+    list_playlists,
+    list_songs,
+    list_users,
+    normalize_date,
+    remove_like_from_user,
+    remove_song_from_playlist,
+    update_artist,
+    update_user,
+)
+
+
+def _fmt_duration(seconds):
+    minutes = int(seconds or 0) // 60
+    remainder = int(seconds or 0) % 60
+    return f"{minutes}:{remainder:02d}"
+
+
+
+def _fmt_date(value):
+    dt = normalize_date(value)
+    if not dt:
+        return ""
+    if dt.hour == 0 and dt.minute == 0 and dt.second == 0:
+        return dt.strftime("%Y-%m-%d")
+    return dt.strftime("%Y-%m-%d %H:%M")
+
+
+
+def puede_modificar_playlist(request, idPlaylist):
+    if es_gestor_o_admin(request):
+        return True
+    playlist = get_playlist_by_id(idPlaylist)
+    if not playlist:
+        return False
+    creador = playlist.get("creador") or {}
+    return creador.get("idUsuario") == request.session.get("idUsuario")
+
+
+
+def login_view(request):
+    if request.method == 'POST':
+        email = request.POST['email']
+        contrasena = request.POST['contrasena']
+        user = get_user_by_credentials(email, contrasena)
+        if user is not None:
+            if user.get('estado') != 'Activo':
+                return render(request, 'login.html', {
+                    'error': 'El usuario esta inactivo.'
+                })
+            request.session['idUsuario'] = user['idUsuario']
+            request.session['nombre'] = user['nombre']
+            request.session['email'] = user['email']
+            request.session['tipoUsuario'] = user['tipoUsuario']
+            return redirect('home')
+        return render(request, 'login.html', {
+            'error': 'Correo o contrasena incorrectos.'
+        })
+    return render(request, 'login.html')
+
+
+
+def logout_view(request):
+    request.session.flush()
+    return redirect('login')
+
+
+
+def home_view(request):
+    if 'idUsuario' not in request.session:
+        return redirect('login')
+
+    mixes = [
+        {
+            'titulo': 'Mix diario 1',
+            'descripcion': 'Bad Bunny, The Weeknd, Taylor Swift y Coldplay',
+            'artistas': [
+                artista_portada('Bad Bunny'),
+                artista_portada('The Weeknd'),
+                artista_portada('Taylor Swift'),
+                artista_portada('Coldplay')
+            ]
+        },
+        {
+            'titulo': 'Mix diario 2',
+            'descripcion': 'Queen, Linkin Park, Imagine Dragons y Daft Punk',
+            'artistas': [
+                artista_portada('Queen'),
+                artista_portada('Linkin Park'),
+                artista_portada('Imagine Dragons'),
+                artista_portada('Daft Punk')
+            ]
+        },
+        {
+            'titulo': 'Mix diario 3',
+            'descripcion': 'Taylor Swift, Beyonce, Shakira y Bad Bunny',
+            'artistas': [
+                artista_portada('Taylor Swift'),
+                artista_portada('Beyonce'),
+                artista_portada('Shakira'),
+                artista_portada('Bad Bunny')
+            ]
+        },
+        {
+            'titulo': 'Mix diario 4',
+            'descripcion': 'Coldplay, Linkin Park, Queen e Imagine Dragons',
+            'artistas': [
+                artista_portada('Coldplay'),
+                artista_portada('Linkin Park'),
+                artista_portada('Queen'),
+                artista_portada('Imagine Dragons')
+            ]
+        },
+        {
+            'titulo': 'Mix diario 5',
+            'descripcion': 'Daft Punk, The Weeknd, Beyonce y Shakira',
+            'artistas': [
+                artista_portada('Daft Punk'),
+                artista_portada('The Weeknd'),
+                artista_portada('Beyonce'),
+                artista_portada('Shakira')
+            ]
+        }
+    ]
+
+    playlists_inicio = [
+        {
+            'titulo': 'Playlist 1',
+            'descripcion': 'Pop global para empezar el dia',
+            'imagen': imagen_artista('Taylor Swift')
+        },
+        {
+            'titulo': 'Playlist 2',
+            'descripcion': 'Urbano latino y reggaeton',
+            'imagen': imagen_artista('Bad Bunny')
+        },
+        {
+            'titulo': 'Playlist 3',
+            'descripcion': 'Rap y trap internacional',
+            'imagen': imagen_artista('Kendrick Lamar')
+        },
+        {
+            'titulo': 'Playlist 4',
+            'descripcion': 'Rock, indie y clasicos',
+            'imagen': imagen_artista('Arctic Monkeys')
+        },
+        {
+            'titulo': 'Playlist 5',
+            'descripcion': 'Electronica y festival',
+            'imagen': imagen_artista('Daft Punk')
+        }
+    ]
+
+    return render(request, 'home.html', {
+        'mixes': mixes,
+        'playlists_inicio': playlists_inicio
+    })
+
+
+
+def canciones_listar(request):
+    if not esta_logueado(request):
+        return redirect('login')
+
+    busqueda = (request.GET.get('buscar', '') or '').strip().lower()
+    usuario = get_user_by_id(request.session['idUsuario']) or {}
+    likes = {item.get('idCancion') for item in usuario.get('cancionesLike', [])}
+
+    canciones = []
+    for song in list_songs():
+        searchable = ' '.join([song.get('titulo', ''), song.get('album', ''), song.get('artista', '')]).lower()
+        if busqueda and busqueda not in searchable:
+            continue
+        canciones.append({
+            'id': song['idCancion'],
+            'titulo': song['titulo'],
+            'duracion': _fmt_duration(song.get('duracionSeg')),
+            'estado': song.get('estadoCancion', ''),
+            'album': song.get('album', ''),
+            'artista': song.get('artista', ''),
+            'tiene_like': song['idCancion'] in likes,
+        })
+
+    canciones.sort(key=lambda item: (item['artista'], item['album'], item['titulo']))
+    return render(request, 'canciones_listar.html', {
+        'canciones': canciones,
+        'busqueda': request.GET.get('buscar', '')
+    })
+
+
+
+def canciones_like(request, idCancion):
+    if not esta_logueado(request):
+        return redirect('login')
+    if request.method == 'POST':
+        add_like_to_user(request.session['idUsuario'], idCancion)
+    return redirect('canciones_listar')
+
+
+
+def canciones_quitar_like(request, idCancion):
+    if not esta_logueado(request):
+        return redirect('login')
+    if request.method == 'POST':
+        remove_like_from_user(request.session['idUsuario'], idCancion)
+    if request.POST.get('volver') == 'likes':
+        return redirect('likes_listar')
+    return redirect('canciones_listar')
+
+
+
+def albumes_listar(request):
+    if not esta_logueado(request):
+        return redirect('login')
+
+    albumes = []
+    for album in list_albums():
+        albumes.append({
+            'id': album['idAlbum'],
+            'titulo': album['titulo'],
+            'fecha': _fmt_date(album.get('fechaLanzamiento')),
+            'tipo': album.get('tipo', ''),
+            'artista': album.get('artista', ''),
+            'canciones': album.get('canciones', 0),
+            'imagen': imagen_album(album.get('titulo', ''), album.get('artista', '')),
+        })
+    albumes.sort(key=lambda item: (item['fecha'], item['titulo']), reverse=True)
+    return render(request, 'albumes_listar.html', {'albumes': albumes})
+
+
+
+def likes_listar(request):
+    if not esta_logueado(request):
+        return redirect('login')
+
+    usuario = get_user_by_id(request.session['idUsuario']) or {}
+    like_map = {item.get('idCancion'): item for item in usuario.get('cancionesLike', [])}
+    canciones = []
+    for song_id, like in like_map.items():
+        song = get_song_by_id(song_id)
+        if not song:
+            continue
+        canciones.append({
+            'id': song['idCancion'],
+            'titulo': song['titulo'],
+            'duracion': _fmt_duration(song.get('duracionSeg')),
+            'album': song.get('album', ''),
+            'artista': song.get('artista', ''),
+            'fecha': _fmt_date(like.get('fechaLike')),
+        })
+    canciones.sort(key=lambda item: item['fecha'], reverse=True)
+    return render(request, 'likes_listar.html', {'canciones': canciones})
+
+
+
+def playlists_listar(request):
+    if not esta_logueado(request):
+        return redirect('login')
+    if not puede_ver_playlists(request):
+        return acceso_denegado(request)
+
+    playlists = []
+    for playlist in list_playlists():
+        creador = playlist.get('creador') or {}
+        if request.session['tipoUsuario'] == 'Premium' and creador.get('idUsuario') != request.session['idUsuario']:
+            continue
+        playlists.append({
+            'id': playlist.get('idPlaylist'),
+            'nombre': playlist.get('nombrePlaylist', ''),
+            'tipo': playlist.get('tipoPlaylist', ''),
+            'fecha': _fmt_date(playlist.get('fechaCreacion')),
+            'creador': creador.get('nombre', ''),
+            'canciones': len(playlist.get('canciones', [])),
+        })
+    return render(request, 'playlists_listar.html', {'playlists': playlists})
+
+
+
+def playlists_crear(request):
+    if not esta_logueado(request):
+        return redirect('login')
+    if not puede_ver_playlists(request):
+        return acceso_denegado(request)
+
+    if request.method == 'POST':
+        creador_id = request.session['idUsuario']
+        if es_gestor_o_admin(request):
+            creador_id = int(request.POST['usuario'])
+        create_playlist(request.POST['nombre'], request.POST['tipo'], creador_id)
+        return redirect('playlists_listar')
+
+    usuarios = [
+        {'id': user['idUsuario'], 'nombre': user['nombre'], 'tipo': user['tipoUsuario']}
+        for user in list_active_users()
+    ]
+    usuarios.sort(key=lambda item: item['nombre'])
+    return render(request, 'playlists_form.html', {'usuarios': usuarios})
+
+
+
+def playlists_detalle(request, idPlaylist):
+    if not esta_logueado(request):
+        return redirect('login')
+    if not puede_ver_playlists(request):
+        return acceso_denegado(request)
+
+    playlist_doc = get_playlist_by_id(idPlaylist)
+    if playlist_doc is None:
+        return redirect('playlists_listar')
+
+    creador = playlist_doc.get('creador') or {}
+    if request.session['tipoUsuario'] == 'Premium' and creador.get('idUsuario') != request.session['idUsuario']:
+        return acceso_denegado(request)
+
+    playlist = {
+        'id': playlist_doc.get('idPlaylist'),
+        'usuario_id': creador.get('idUsuario'),
+        'nombre': playlist_doc.get('nombrePlaylist', ''),
+        'tipo': playlist_doc.get('tipoPlaylist', ''),
+        'fecha': _fmt_date(playlist_doc.get('fechaCreacion')),
+        'creador': creador.get('nombre', ''),
+    }
+
+    canciones = []
+    for item in playlist_doc.get('canciones', []):
+        song = get_song_by_id(item.get('idCancion')) or {}
+        canciones.append({
+            'id': item.get('idCancion'),
+            'titulo': item.get('titulo', song.get('titulo', '')),
+            'duracion': _fmt_duration(song.get('duracionSeg', 0)),
+            'album': item.get('album', song.get('album', '')),
+            'artista': item.get('artista', song.get('artista', '')),
+            'fecha': _fmt_date(item.get('fechaAgregado')),
+        })
+    canciones.sort(key=lambda item: item['fecha'], reverse=True)
+
+    disponibles = []
+    for song in list_available_songs_for_playlist(idPlaylist):
+        disponibles.append({
+            'id': song['idCancion'],
+            'titulo': song['titulo'],
+            'album': song.get('album', ''),
+            'artista': song.get('artista', ''),
+        })
+
+    return render(request, 'playlists_detalle.html', {
+        'playlist': playlist,
+        'canciones': canciones,
+        'disponibles': disponibles,
+    })
+
+
+
+def playlists_agregar_cancion(request, idPlaylist):
+    if not esta_logueado(request):
+        return redirect('login')
+    if not puede_ver_playlists(request):
+        return acceso_denegado(request)
+    if not puede_modificar_playlist(request, idPlaylist):
+        return acceso_denegado(request)
+    if request.method == 'POST':
+        add_song_to_playlist(idPlaylist, request.POST['cancion'], request.session['idUsuario'])
+    return redirect('playlists_detalle', idPlaylist=idPlaylist)
+
+
+
+def playlists_quitar_cancion(request, idPlaylist, idCancion):
+    if not esta_logueado(request):
+        return redirect('login')
+    if not puede_ver_playlists(request):
+        return acceso_denegado(request)
+    if not puede_modificar_playlist(request, idPlaylist):
+        return acceso_denegado(request)
+    if request.method == 'POST':
+        remove_song_from_playlist(idPlaylist, idCancion)
+    return redirect('playlists_detalle', idPlaylist=idPlaylist)
+
+
+
+def usuarios_listar(request):
+    if not es_administrador(request):
+        return acceso_denegado(request)
+    usuarios = [
+        {
+            'id': user['idUsuario'],
+            'nombre': user.get('nombre', ''),
+            'email': user.get('email', ''),
+            'tipo': user.get('tipoUsuario', ''),
+            'estado': user.get('estado', ''),
+        }
+        for user in list_users()
+    ]
+    return render(request, 'usuarios_listar.html', {'usuarios': usuarios})
+
+
+
+def usuarios_crear(request):
+    if not es_administrador(request):
+        return acceso_denegado(request)
+    if request.method == 'POST':
+        create_user(
+            request.POST['nombre'],
+            request.POST['email'],
+            request.POST['contrasena'],
+            request.POST['tipo'],
+        )
+        return redirect('usuarios_listar')
+    return render(request, 'usuarios_form.html')
+
+
+
+def usuarios_editar(request, idUsuario):
+    if not es_administrador(request):
+        return acceso_denegado(request)
+    if request.method == 'POST':
+        update_user(
+            idUsuario,
+            request.POST['nombre'],
+            request.POST['email'],
+            request.POST['contrasena'],
+            request.POST['tipo'],
+            request.POST['estado'],
+        )
+        return redirect('usuarios_listar')
+
+    user = get_user_by_id(idUsuario)
+    if not user:
+        return redirect('usuarios_listar')
+    usuario = {
+        'id': user['idUsuario'],
+        'nombre': user.get('nombre', ''),
+        'email': user.get('email', ''),
+        'contrasena': user.get('contrasena', ''),
+        'tipo': user.get('tipoUsuario', ''),
+        'estado': user.get('estado', ''),
+    }
+    return render(request, 'usuarios_form.html', {'usuario': usuario})
+
+
+
+def usuarios_eliminar(request, idUsuario):
+    if not es_administrador(request):
+        return acceso_denegado(request)
+    delete_user(idUsuario)
+    return redirect('usuarios_listar')
+
+
+
+def artistas_listar(request):
+    if not es_gestor_o_admin(request):
+        return acceso_denegado(request)
+    artistas = [
+        {
+            'id': artist.get('idArtista'),
+            'nombre': artist.get('nombreArtistico', ''),
+            'pais': artist.get('pais', ''),
+            'estado': artist.get('estadoArtista', ''),
+            'discografica': (artist.get('discografica') or {}).get('nombreDisquera', ''),
+        }
+        for artist in list_artists()
+    ]
+    return render(request, 'artistas_listar.html', {'artistas': artistas})
+
+
+
+def artistas_crear(request):
+    if not es_gestor_o_admin(request):
+        return acceso_denegado(request)
+
+    discograficas = list_discograficas()
+    if request.method == 'POST':
+        create_artist(
+            request.POST['nombre'],
+            request.POST.get('biografia', ''),
+            request.POST['pais'],
+            request.POST['estado'],
+            request.POST['discografica'],
+        )
+        return redirect('artistas_listar')
+
+    return render(request, 'artistas_form.html', {'discograficas': discograficas})
+
+
+
+def artistas_editar(request, idArtista):
+    if not es_gestor_o_admin(request):
+        return acceso_denegado(request)
+
+    discograficas = list_discograficas()
+    if request.method == 'POST':
+        update_artist(
+            idArtista,
+            request.POST['nombre'],
+            request.POST.get('biografia', ''),
+            request.POST['pais'],
+            request.POST['estado'],
+            request.POST['discografica'],
+        )
+        return redirect('artistas_listar')
+
+    artist = get_artist_by_id(idArtista)
+    if not artist:
+        return redirect('artistas_listar')
+    artista = {
+        'id': artist.get('idArtista'),
+        'nombre': artist.get('nombreArtistico', ''),
+        'biografia': artist.get('biografia', ''),
+        'pais': artist.get('pais', ''),
+        'estado': artist.get('estadoArtista', ''),
+        'discografica': (artist.get('discografica') or {}).get('idDiscografica'),
+    }
+    return render(request, 'artistas_form.html', {
+        'artista': artista,
+        'discograficas': discograficas,
+    })
+
+
+
+def artistas_eliminar(request, idArtista):
+    if not es_gestor_o_admin(request):
+        return acceso_denegado(request)
+    delete_artist(idArtista)
+    return redirect('artistas_listar')
+
+
+
+def albumes_admin(request):
+    if not es_gestor_o_admin(request):
+        return acceso_denegado(request)
+    albumes = []
+    for album in list_albums():
+        albumes.append({
+            'id': album['idAlbum'],
+            'titulo': album['titulo'],
+            'fecha': _fmt_date(album.get('fechaLanzamiento')),
+            'tipo': album.get('tipo', ''),
+            'artista': album.get('artista', ''),
+            'canciones': album.get('canciones', 0),
+            'imagen': imagen_album(album.get('titulo', ''), album.get('artista', '')),
+        })
+    albumes.sort(key=lambda item: item['id'], reverse=True)
+    return render(request, 'albumes_admin_listar.html', {'albumes': albumes})
+
+
+
+def canciones_admin(request):
+    if not es_gestor_o_admin(request):
+        return acceso_denegado(request)
+    canciones = []
+    for song in list_songs():
+        canciones.append({
+            'id': song['idCancion'],
+            'titulo': song['titulo'],
+            'duracion': _fmt_duration(song.get('duracionSeg')),
+            'estado': song.get('estadoCancion', ''),
+            'album': song.get('album', ''),
+            'artista': song.get('artista', ''),
+        })
+    canciones.sort(key=lambda item: item['id'], reverse=True)
+    return render(request, 'canciones_admin_listar.html', {'canciones': canciones})
+
+
+
+def reportes(request):
+    if not es_gestor_o_admin(request):
+        return acceso_denegado(request)
+    return render(request, 'reportes.html', build_report_data())
